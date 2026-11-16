@@ -1,0 +1,1534 @@
+<meta charset="utf-8">
+<title>Architect Decision Sheets</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: one column of decision sheets. Each question is a row of sketched options on paper (always light, like real paper); click one to pick it, then copy the answers into the chat. */
+:root{
+  --desk:#EEF1F7; --fg:#22253A; --muted:#5B6178; --line:#D3D8E4; --card:#FFFFFF;
+  --accent:#3A63E0; --accent-soft:#E2E9FF; --chip-ok:#2E8B4F;
+  --sheet:#FFF8EC; --sheet-edge:#E9DCC4; --sk-ink:#2B2D42; --sk-soft:#8A8FA6;
+  --bp:#4D7CFE; --bp-fill:rgba(77,124,254,.16);
+  --terr:#B9754A; --terr2:#9A5F3B; --road:#4A5468; --lineY:#FFD23F; --grass:#7BC96F;
+  --wood:#E8A040; --bark:#8C5A35; --stone:#A3ADBA; --metal:#3D5A80; --chrome:#DCE3EA;
+  --mustard:#FFC23D; --teal:#2EC4B6; --rubber:#2B2D42; --peach:#FFD3B0;
+  --blue:#3B82F6; --pink:#FF5C8A; --purple:#8B5CF6; --red:#E63B2E; --ghostR:#FF5A5A; --ghostG:#5BE37D; --sky:#CDEBFF; --paperW:#FFFDF7; --kerb:#F2EEE6;
+  --ok:#3FAE5E; --warn:#F2A20C; --bad:#E5483A;
+  --f-display:'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --f-body:'Inter', 'Segoe UI', system-ui, sans-serif;
+  --f-hand:'Patrick Hand', 'Comic Sans MS', 'Segoe Print', cursive;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --desk:#171A28; --fg:#ECE8DF; --muted:#A3A9C2; --line:#30364D; --card:#20253A;
+  --accent:#8FA8FF; --accent-soft:#283463; --chip-ok:#6FD394; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --desk:#171A28; --fg:#ECE8DF; --muted:#A3A9C2; --line:#30364D; --card:#20253A;
+  --accent:#8FA8FF; --accent-soft:#283463; --chip-ok:#6FD394; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--desk);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2.2rem,5.5vw,3.8rem);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:800}
+h3{font-size:1.02rem;font-weight:600}
+p{margin:0;max-width:70ch}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.lede{font-size:1.12rem;color:var(--muted);max-width:66ch}
+.head{display:flex;flex-direction:column;gap:8px}
+.group{display:flex;flex-direction:column;gap:34px}
+.group > .head{border-top:2px solid var(--line);padding-top:22px}
+code{font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+.chip{font-size:.76rem;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted);background:var(--card);white-space:nowrap;font-family:var(--f-body);font-weight:500}
+.chip.rec{color:var(--chip-ok);border-color:currentColor}
+.chip.out{opacity:.8}
+
+.q{display:flex;flex-direction:column;gap:14px}
+.qhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline}
+.qid{font-family:var(--f-display);font-weight:800;font-size:1.4rem;color:var(--accent);min-width:2.4ch}
+.qhead h3{font-size:1.25rem;font-weight:800}
+.qhead p{grid-column:2;font-size:.95rem;color:var(--muted)}
+.opts{display:grid;gap:14px;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+.opts.n2{--n:2}.opts.n3{--n:3}.opts.n4{--n:4}
+@media (max-width:860px){.opts.n3,.opts.n4{--n:2}}
+@media (max-width:540px){.opts{--n:1 !important}}
+.opt{display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer;position:relative;border-radius:10px}
+.opt input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.opt .sheet{transition:outline-color .15s}
+.opt:hover .sheet{outline:2px solid var(--line);outline-offset:3px}
+.opt.static:hover .sheet{outline:none}
+.opt:has(input:checked) .sheet{outline:3px solid var(--accent);outline-offset:3px}
+.opt:has(input:focus-visible){outline:2px dashed var(--accent);outline-offset:6px}
+.opt h3{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.opt p{font-size:.88rem;color:var(--muted)}
+.opt .mine{display:none;font-size:.74rem;font-weight:600;color:var(--card);background:var(--accent);border-radius:999px;padding:1px 9px}
+.opt:has(input:checked) .mine{display:inline-block}
+.sheet{background:var(--sheet);border:1px solid var(--sheet-edge);border-radius:6px;box-shadow:0 1px 0 var(--sheet-edge),0 10px 30px -18px rgba(20,24,40,.45);overflow:hidden}
+.sheet svg{display:block;width:100%;height:auto}
+.sheet.txt{padding:16px 18px;font-family:var(--f-hand);color:var(--sk-ink);font-size:1.12rem;line-height:1.4;display:flex;flex-direction:column;gap:8px;min-height:150px}
+.sheet.txt s{color:#8A8FA6}
+.sheet.txt .k{font-family:var(--f-body);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:#5B6178}
+.why{font-size:.9rem;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;max-width:none}
+.why b{color:var(--fg)}
+.note-in{width:100%;font:inherit;font-size:.9rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;resize:vertical;min-height:40px}
+.note-in:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.swatches{display:flex;gap:16px;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}
+.sw{display:inline-flex;gap:8px;align-items:center}
+.sw i{width:22px;height:22px;border-radius:5px;display:inline-block;border:1px solid var(--line)}
+
+.howto{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.howto{grid-template-columns:1fr}}
+.howto div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:.92rem;color:var(--muted);min-width:0}
+.howto b{display:block;color:var(--fg);font-family:var(--f-display);font-size:1rem}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-size:.82rem;text-decoration:none;color:var(--fg);border:1px solid var(--line);background:var(--card);border-radius:999px;padding:2px 10px}
+.toc a.changed{border-color:var(--accent);color:var(--accent);font-weight:600}
+.toc a:hover,.toc a:focus-visible{border-color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.answers{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.answers pre{margin:0;white-space:pre-wrap;font-size:.86rem;line-height:1.5;background:var(--desk);border-radius:8px;padding:12px 14px;max-height:360px;overflow:auto;font-family:ui-monospace,Consolas,monospace}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;font-size:.92rem;border-radius:8px;padding:8px 16px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--card)}
+button.sec{background:transparent;color:var(--accent)}
+.status{font-size:.86rem;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-display);font-weight:600;font-size:.84rem;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td.pick{font-weight:600;text-align:center}
+td.pick.diff{background:var(--accent-soft);color:var(--accent)}
+.team-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.team-notes ul{margin:4px 0 0;padding-left:1.1em}
+details pre{margin-top:8px}
+button:disabled{opacity:.45;cursor:not-allowed}
+footer{font-size:.85rem;color:var(--muted)}
+
+/* svg drawing classes */
+svg text{font-family:var(--f-hand);fill:var(--sk-ink)}
+.ink{fill:none;stroke:var(--sk-ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.thin{stroke-width:1.5}
+.ghost{fill:var(--bp-fill);stroke:var(--bp);stroke-width:2;stroke-dasharray:6 4}
+.f-terr{fill:var(--terr)}.f-terr2{fill:var(--terr2)}.f-road{fill:var(--road)}.f-wood{fill:var(--wood)}.f-bark{fill:var(--bark)}
+.f-stone{fill:var(--stone)}.f-metal{fill:var(--metal)}.f-chrome{fill:var(--chrome)}.f-mustard{fill:var(--mustard)}.f-teal{fill:var(--teal)}
+.f-rubber{fill:var(--rubber)}.f-peach{fill:var(--peach)}.f-blue{fill:var(--blue)}.f-pink{fill:var(--pink)}.f-purple{fill:var(--purple)}
+.f-sky{fill:var(--sky)}.f-grass{fill:var(--grass)}.f-paper{fill:var(--paperW)}
+.e-wood{stroke:#8C5A35;stroke-width:1.5}.e-stone{stroke:#6E7B8C;stroke-width:1.5}.e-truck{stroke:#B88A1E;stroke-width:1.5}
+.lbl{font-size:19px}.lbl-s{font-size:15px}.xs{font-size:12.5px}
+.t-bp{fill:var(--bp)}.t-red{fill:var(--red)}.t-soft{fill:var(--sk-soft)}.t-ok{fill:#2E8B4F}.t-wood{fill:#8C5A35}
+.graphite{fill:none;stroke:#8A8FA6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="wob" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/>
+      <feDisplacementMap in="SourceGraphic" scale="3.2"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--sk-ink)"/></marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--bp)"/></marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill:var(--red)"/></marker>
+    <pattern id="gridS" width="20" height="10" patternUnits="userSpaceOnUse"><path d="M20 0 V10 M0 10 H20" style="fill:none;stroke:#BFD3F5;stroke-width:1"/></pattern>
+    <!-- the unpaid ghost: Blueprint Blue, see-through, with Kerb White grid lines -->
+    <pattern id="bpgrid" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" style="fill:rgba(77,124,254,.42)"/>
+      <path d="M7 0 V7 M0 7 H7" style="stroke:#F2EEE6;stroke-width:1.3"/>
+    </pattern>
+    <!-- the live preview: pencil hatching -->
+    <pattern id="hatchG" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M0 0 V6" style="stroke:#8A8FA6;stroke-width:1.2;opacity:.7"/>
+    </pattern>
+    <pattern id="hatchR" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" style="fill:rgba(255,90,90,.18)"/><path d="M0 0 V6" style="stroke:#FF5A5A;stroke-width:1.6"/>
+    </pattern>
+    <!-- toy figure, feet at 0,0, ~94 tall -->
+    <g id="fig">
+      <rect x="-11" y="-28" width="8" height="28" rx="3" class="f-rubber"/>
+      <rect x="2" y="-28" width="8" height="28" rx="3" class="f-rubber"/>
+      <rect x="-14" y="-66" width="28" height="42" rx="9"/>
+      <circle cx="0" cy="-80" r="14" class="f-peach"/>
+      <path d="M-14 -82 a14 14 0 0 1 28 0 z" class="f-mustard"/>
+      <rect x="-2" y="-86" width="22" height="5" rx="2" class="f-mustard"/>
+    </g>
+    <!-- a clipboard held up, to add on top of a figure (same transform as the figure) -->
+    <g id="figClip"><g transform="translate(12 -72) rotate(-12)"><rect width="26" height="34" rx="3" class="f-bark"/><rect x="3" y="5" width="20" height="26" class="f-paper"/></g></g>
+    <!-- small side-view truck facing right, wheels on y=0, 80 wide -->
+    <g id="truckS">
+      <rect x="0" y="-30" width="52" height="22" rx="4" class="f-mustard e-truck"/>
+      <rect x="48" y="-42" width="30" height="34" rx="6" class="f-mustard e-truck"/>
+      <rect x="0" y="-18" width="78" height="3" class="f-teal"/>
+      <circle cx="14" cy="-6" r="7" class="f-rubber"/><circle cx="62" cy="-6" r="7" class="f-rubber"/>
+    </g>
+    <!-- medium side-view truck with an empty material rack on the bed; wheels on y=0, 222 wide -->
+    <g id="truckM">
+      <rect x="0" y="-72" width="140" height="48" rx="7" class="f-mustard e-truck"/>
+      <rect x="136" y="-116" width="78" height="92" rx="12" class="f-mustard e-truck"/>
+      <rect x="165" y="-105" width="38" height="34" rx="6" class="f-sky e-truck"/>
+      <rect x="0" y="-46" width="214" height="7" class="f-teal"/>
+      <rect x="212" y="-48" width="10" height="24" rx="3" class="f-rubber"/>
+      <path d="M8 -72 V-106 M128 -72 V-106 M8 -106 H128" style="fill:none;stroke:#6E7B8C;stroke-width:3;stroke-linecap:round"/>
+      <circle cx="46" cy="-22" r="22" class="f-rubber"/><circle cx="46" cy="-22" r="8" class="f-chrome"/>
+      <circle cx="174" cy="-22" r="22" class="f-rubber"/><circle cx="174" cy="-22" r="8" class="f-chrome"/>
+    </g>
+    <!-- tool hotbar: 3 tools, duct tape (slot 4), clipboard (slot 5); 92 x 16 -->
+    <g id="hotbar">
+      <g style="fill:rgba(43,45,66,.6);stroke:#FFF8EC;stroke-width:1">
+        <rect x="0" y="-3" width="16" height="16" rx="3" style="stroke:#39E6FF;stroke-width:1.5"/>
+        <rect x="19" y="0" width="16" height="16" rx="3"/><rect x="38" y="0" width="16" height="16" rx="3"/>
+        <rect x="57" y="0" width="16" height="16" rx="3"/><rect x="76" y="0" width="16" height="16" rx="3"/>
+      </g>
+      <g style="fill:none;stroke:#DCE3EA;stroke-width:1.5;stroke-linecap:round">
+        <path d="M4 1 Q8 -2 12 1 M8 0 V10"/><path d="M27 3 V13 M27 4 h4 v4 h-4"/><path d="M42 13 L49 4 l2 1"/>
+        <circle cx="65" cy="8" r="4"/>
+      </g>
+      <rect x="80" y="3" width="8" height="10" rx="1" style="fill:#FFF8EC;stroke:#8C5A35;stroke-width:1"/>
+    </g>
+    <!-- the stock strip beside the hotbar; 96 x 20 -->
+    <g id="strip">
+      <rect width="96" height="20" rx="5" style="fill:#FFF8EC;stroke:#2B2D42;stroke-width:1.2"/>
+      <rect x="6" y="7" width="13" height="6" rx="1" class="f-wood" style="stroke:#8C5A35;stroke-width:.8"/>
+      <text x="22" y="15" class="xs">24</text>
+      <rect x="39" y="5.5" width="9" height="9" rx="1.5" class="f-stone" style="stroke:#6E7B8C;stroke-width:.8"/>
+      <text x="51" y="15" class="xs">10</text>
+      <rect x="67" y="7.5" width="13" height="5" rx="1" class="f-metal"/>
+      <text x="83" y="15" class="xs t-soft">0</text>
+    </g>
+    <!-- the clipboard close up: 200 x 176, the survey profile on the paper -->
+    <g id="board">
+      <rect width="200" height="176" rx="10" class="f-bark"/>
+      <rect x="12" y="14" width="176" height="150" class="f-paper"/>
+      <rect x="12" y="14" width="176" height="150" fill="url(#gridS)" opacity=".7"/>
+      <rect x="75" y="-6" width="50" height="16" rx="5" class="f-chrome" style="stroke:#2B2D42;stroke-width:1.5"/>
+      <path d="M16 90 H60 V150 H140 V90 H184 V160 H16 Z" style="fill:rgba(185,117,74,.14)"/>
+      <path d="M16 90 H60 V150 H140 V90 H184" style="fill:none;stroke:#B9754A;stroke-width:2.2"/>
+    </g>
+    <!-- a wide side-view gap row: 300 x 95, road top y 56, gap x 80..220 -->
+    <g id="gapW">
+      <rect width="300" height="95" class="f-sky" opacity=".5"/>
+      <path d="M0 60 H80 V95 H0Z M220 60 H300 V95 H220Z" class="f-terr"/>
+      <rect x="80" y="88" width="140" height="7" class="f-terr2"/>
+      <rect x="0" y="56" width="80" height="5" class="f-road"/><rect x="220" y="56" width="80" height="5" class="f-road"/>
+    </g>
+    <!-- the span sketch base: paper, gap profile, deck, post at x 120 -->
+    <g id="spanBase">
+      <rect width="300" height="190" class="f-paper"/>
+      <rect width="300" height="190" fill="url(#gridS)" opacity=".7"/>
+      <path d="M10 110 H70 V170 H230 V110 H290 V190 H10 Z" style="fill:rgba(185,117,74,.14)"/>
+      <path d="M10 110 H70 V170 H230 V110 H290" style="fill:none;stroke:#B9754A;stroke-width:2.2"/>
+      <rect x="116" y="103" width="8" height="67" class="f-wood e-wood" style="stroke-width:1.2"/>
+      <path d="M70 108 Q150 92 230 108 L230 114 Q150 98 70 114 Z" class="f-wood e-wood" style="stroke-width:1.2"/>
+      <path d="M70 111 Q150 95 230 111" style="fill:none;stroke:#8C5A35;stroke-width:6;stroke-dasharray:1.2 8.8;opacity:.55"/>
+      <path d="M67 125 L81 125 L74 115 Z M113 181 L127 181 L120 171 Z M219 125 L233 125 L226 115 Z" style="fill:var(--sk-ink)"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<header class="head" style="gap:14px">
+  <span class="eyebrow">Roads Not Included · the Architect · 16 Nov 2026</span>
+  <h1>Decision sheets</h1>
+  <p class="lede">The 20 open decisions for the drawing system and the shared stock, each drawn out. My recommendation is selected in every row. Click a different sketch to change your pick, add a note if you like, then submit at the bottom. Everyone's answers appear together under Team answers.</p>
+  <div class="howto">
+    <div><b>What's decided</b>A drawing builds straight away (it isn't a blueprint the crew fills), and materials come from a shared crew stock, not the trunk. What a drawing becomes is still open: that's D1b, first below.</div>
+    <div><b>What these sheets ask</b>Q1 and Q4–Q8 are new, from the detailed drawing spec and your note on placement (Q2 and Q3 are parked). P1–P6 sign off the shared-stock pivot. D1b and D2–D9 are the Architect's own decisions (D3 is the same as P4).</div>
+    <div><b>Answering</b>Pick in each row, then press Submit in <a href="#answers">Your answers</a>. <a href="#team">Team answers</a> shows everyone's picks and exports them as CSV.</div>
+  </div>
+  <nav class="toc" id="toc" aria-label="Jump to a decision"></nav>
+</header>
+
+<!-- ================= WHAT A DRAWING BECOMES ================= -->
+<section class="group" id="what" aria-labelledby="g0">
+  <div class="head">
+    <span class="eyebrow">Group 0 · the core question</span>
+    <h2 id="g0">What a drawing becomes</h2>
+    <p>Three ways a drawing could turn into a real object. The rest of these sheets assume C; if the team picks A or B, several questions below change.</p>
+  </div>
+  <article class="q" id="D1b" data-title="What a drawing becomes">
+    <div class="qhead"><span class="qid">D1b</span><h3>What does a drawing become: snap by snap, or the exact shape you drew?</h3>
+      <p>The same gap three ways. All three are paid from the shared stock and build straight away; they differ in what you draw and how the result behaves.</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="D1b" value="A" data-label="Loose physics shapes, like Crayon Physics Deluxe" ><div class="sheet"><svg viewBox="0 0 320 330" role="img" aria-label="A box drawn in the air becomes a loose physics body that tumbles into the gap.">
+    <rect width="960" height="330" class="f-paper"/>
+    <!-- 1 Crayon -->
+    <text x="20" y="34" class="lbl">Crayon Physics Deluxe</text>
+    <text x="20" y="54" class="lbl-s t-soft">a line becomes a loose physics object</text>
+    <path d="M20 190 H110 V300 H20Z M210 190 H300 V300 H210Z" class="f-terr"/>
+    <path d="M60 120 L118 116 L120 160 L62 164 Z" style="fill:none;stroke:#8A8FA6;stroke-width:2;stroke-dasharray:4 4" filter="url(#wob)"/>
+    <g transform="rotate(28 160 228)"><path d="M132 206 L190 202 L192 246 L134 250 Z" style="fill:rgba(232,160,64,.35);stroke:#C47F23;stroke-width:3.5;stroke-linejoin:round" filter="url(#wob)"/></g>
+    <path d="M124 150 q24 18 26 44 M108 166 q20 18 22 40" style="fill:none;stroke:#2B2D42;stroke-width:1.5;stroke-dasharray:3 4"/>
+    <text x="196" y="150" class="lbl-s">tumbles,</text><text x="196" y="168" class="lbl-s">falls in</text>
+    <text x="20" y="320" class="lbl-s">free shapes, real gravity, no rules</text>
+    <!-- 2 Poly Bridge -->
+    <text x="340" y="34" class="lbl">Poly Bridge</text>
+    <text x="340" y="54" class="lbl-s t-soft">click joint to joint; straight beams</text>
+    <path d="M340 190 H420 V300 H340Z M540 190 H620 V300 H540Z" class="f-terr"/>
+    <g style="fill:#BFD3F5"><circle cx="440" cy="110" r="2"/><circle cx="460" cy="110" r="2"/><circle cx="480" cy="110" r="2"/><circle cx="500" cy="110" r="2"/><circle cx="520" cy="110" r="2"/><circle cx="440" cy="150" r="2"/><circle cx="500" cy="150" r="2"/><circle cx="520" cy="150" r="2"/><circle cx="460" cy="150" r="2"/><circle cx="440" cy="230" r="2"/><circle cx="500" cy="230" r="2"/></g>
+    <g style="stroke:#E8A040;stroke-width:6;stroke-linecap:round"><path d="M420 190 L460 190 L500 190 L540 190"/></g>
+    <g style="fill:none;stroke:#8C5A35;stroke-width:4;stroke-linecap:round"><path d="M420 190 L440 150 L460 190 L480 150 L500 190 L520 150 L540 190 M440 150 H520"/></g>
+    <g style="fill:#FFFDF7;stroke:#2B2D42;stroke-width:1.5"><circle cx="420" cy="190" r="5"/><circle cx="460" cy="190" r="5"/><circle cx="500" cy="190" r="5"/><circle cx="540" cy="190" r="5"/><circle cx="440" cy="150" r="5"/><circle cx="480" cy="150" r="5"/><circle cx="520" cy="150" r="5"/></g>
+    <rect x="412" y="186" width="10" height="10" style="fill:#E5483A"/><rect x="538" y="186" width="10" height="10" style="fill:#E5483A"/>
+    <text x="340" y="320" class="lbl-s">every beam snaps to a joint</text>
+    <!-- 3 Ours -->
+    <text x="660" y="34" class="lbl">Roads Not Included</text>
+    <text x="660" y="54" class="lbl-s t-soft">your stroke, tidied, fixed in place</text>
+    <path d="M660 190 H740 V300 H660Z M860 190 H940 V300 H860Z" class="f-terr"/>
+    <rect x="660" y="186" width="80" height="6" class="f-road"/><rect x="860" y="186" width="80" height="6" class="f-road"/>
+    <path d="M742 152 C760 140 774 140 788 132 C800 126 812 132 822 128 C836 124 848 140 858 150" class="graphite" style="stroke-width:2.2" filter="url(#wob)"/>
+    <text x="770" y="112" class="xs t-soft">what you drew</text>
+    <path d="M740 188 Q800 158 860 188 L860 198 Q800 168 740 198 Z" class="f-wood e-wood"/>
+    <path d="M740 193 Q800 163 860 193" style="fill:none;stroke:#8C5A35;stroke-width:9;stroke-dasharray:1.3 9.5;opacity:.55"/>
+    <path d="M734 200 l8 -10 M866 200 l-8 -10" style="stroke:#3FAE5E;stroke-width:3;stroke-linecap:round"/>
+    <text x="664" y="232" class="xs">ends snap flush</text><text x="664" y="246" class="xs">to the bank (≤ 0.25 m)</text>
+    <text x="800" y="232" class="xs" text-anchor="middle">0.5 m segments inside</text>
+    <text x="660" y="320" class="lbl-s">exact curve; snaps only when overloaded</text>
+  </svg></div><h3>A · Loose physics shapes <span class="mine">your pick</span></h3><p>Like Crayon Physics Deluxe. Your drawing becomes a physics object that falls, rolls and tips. Free and funny, but there are no rules to make a ride smooth or a bridge stay put, and every shape is networked physics.</p></label>
+      <label class="opt"><input type="radio" name="D1b" value="B" data-label="Straight beams snapped joint to joint, like Poly Bridge" ><div class="sheet"><svg viewBox="320 0 320 330" role="img" aria-label="Straight beams clicked joint to joint on anchor points form a truss over the gap.">
+    <rect width="960" height="330" class="f-paper"/>
+    <!-- 1 Crayon -->
+    <text x="20" y="34" class="lbl">Crayon Physics Deluxe</text>
+    <text x="20" y="54" class="lbl-s t-soft">a line becomes a loose physics object</text>
+    <path d="M20 190 H110 V300 H20Z M210 190 H300 V300 H210Z" class="f-terr"/>
+    <path d="M60 120 L118 116 L120 160 L62 164 Z" style="fill:none;stroke:#8A8FA6;stroke-width:2;stroke-dasharray:4 4" filter="url(#wob)"/>
+    <g transform="rotate(28 160 228)"><path d="M132 206 L190 202 L192 246 L134 250 Z" style="fill:rgba(232,160,64,.35);stroke:#C47F23;stroke-width:3.5;stroke-linejoin:round" filter="url(#wob)"/></g>
+    <path d="M124 150 q24 18 26 44 M108 166 q20 18 22 40" style="fill:none;stroke:#2B2D42;stroke-width:1.5;stroke-dasharray:3 4"/>
+    <text x="196" y="150" class="lbl-s">tumbles,</text><text x="196" y="168" class="lbl-s">falls in</text>
+    <text x="20" y="320" class="lbl-s">free shapes, real gravity, no rules</text>
+    <!-- 2 Poly Bridge -->
+    <text x="340" y="34" class="lbl">Poly Bridge</text>
+    <text x="340" y="54" class="lbl-s t-soft">click joint to joint; straight beams</text>
+    <path d="M340 190 H420 V300 H340Z M540 190 H620 V300 H540Z" class="f-terr"/>
+    <g style="fill:#BFD3F5"><circle cx="440" cy="110" r="2"/><circle cx="460" cy="110" r="2"/><circle cx="480" cy="110" r="2"/><circle cx="500" cy="110" r="2"/><circle cx="520" cy="110" r="2"/><circle cx="440" cy="150" r="2"/><circle cx="500" cy="150" r="2"/><circle cx="520" cy="150" r="2"/><circle cx="460" cy="150" r="2"/><circle cx="440" cy="230" r="2"/><circle cx="500" cy="230" r="2"/></g>
+    <g style="stroke:#E8A040;stroke-width:6;stroke-linecap:round"><path d="M420 190 L460 190 L500 190 L540 190"/></g>
+    <g style="fill:none;stroke:#8C5A35;stroke-width:4;stroke-linecap:round"><path d="M420 190 L440 150 L460 190 L480 150 L500 190 L520 150 L540 190 M440 150 H520"/></g>
+    <g style="fill:#FFFDF7;stroke:#2B2D42;stroke-width:1.5"><circle cx="420" cy="190" r="5"/><circle cx="460" cy="190" r="5"/><circle cx="500" cy="190" r="5"/><circle cx="540" cy="190" r="5"/><circle cx="440" cy="150" r="5"/><circle cx="480" cy="150" r="5"/><circle cx="520" cy="150" r="5"/></g>
+    <rect x="412" y="186" width="10" height="10" style="fill:#E5483A"/><rect x="538" y="186" width="10" height="10" style="fill:#E5483A"/>
+    <text x="340" y="320" class="lbl-s">every beam snaps to a joint</text>
+    <!-- 3 Ours -->
+    <text x="660" y="34" class="lbl">Roads Not Included</text>
+    <text x="660" y="54" class="lbl-s t-soft">your stroke, tidied, fixed in place</text>
+    <path d="M660 190 H740 V300 H660Z M860 190 H940 V300 H860Z" class="f-terr"/>
+    <rect x="660" y="186" width="80" height="6" class="f-road"/><rect x="860" y="186" width="80" height="6" class="f-road"/>
+    <path d="M742 152 C760 140 774 140 788 132 C800 126 812 132 822 128 C836 124 848 140 858 150" class="graphite" style="stroke-width:2.2" filter="url(#wob)"/>
+    <text x="770" y="112" class="xs t-soft">what you drew</text>
+    <path d="M740 188 Q800 158 860 188 L860 198 Q800 168 740 198 Z" class="f-wood e-wood"/>
+    <path d="M740 193 Q800 163 860 193" style="fill:none;stroke:#8C5A35;stroke-width:9;stroke-dasharray:1.3 9.5;opacity:.55"/>
+    <path d="M734 200 l8 -10 M866 200 l-8 -10" style="stroke:#3FAE5E;stroke-width:3;stroke-linecap:round"/>
+    <text x="664" y="232" class="xs">ends snap flush</text><text x="664" y="246" class="xs">to the bank (≤ 0.25 m)</text>
+    <text x="800" y="232" class="xs" text-anchor="middle">0.5 m segments inside</text>
+    <text x="660" y="320" class="lbl-s">exact curve; snaps only when overloaded</text>
+  </svg></div><h3>B · Beams snapped joint to joint <span class="mine">your pick</span></h3><p>Like Poly Bridge. You click from joint to joint and straight beams snap to anchor points. Precise and easy to calculate, but the road is made of straight segments, so the truck rides over a kink at every joint.</p></label>
+      <label class="opt"><input type="radio" name="D1b" value="C" data-label="Exact smoothed curve, fixed in place, 0.5 m segments inside" data-rec checked><div class="sheet"><svg viewBox="640 0 320 330" role="img" aria-label="A wobbly freehand stroke becomes a smooth plank deck fixed to both banks, with faint 0.5 metre segment lines inside; only the ends snap flush to the banks.">
+    <rect width="960" height="330" class="f-paper"/>
+    <!-- 1 Crayon -->
+    <text x="20" y="34" class="lbl">Crayon Physics Deluxe</text>
+    <text x="20" y="54" class="lbl-s t-soft">a line becomes a loose physics object</text>
+    <path d="M20 190 H110 V300 H20Z M210 190 H300 V300 H210Z" class="f-terr"/>
+    <path d="M60 120 L118 116 L120 160 L62 164 Z" style="fill:none;stroke:#8A8FA6;stroke-width:2;stroke-dasharray:4 4" filter="url(#wob)"/>
+    <g transform="rotate(28 160 228)"><path d="M132 206 L190 202 L192 246 L134 250 Z" style="fill:rgba(232,160,64,.35);stroke:#C47F23;stroke-width:3.5;stroke-linejoin:round" filter="url(#wob)"/></g>
+    <path d="M124 150 q24 18 26 44 M108 166 q20 18 22 40" style="fill:none;stroke:#2B2D42;stroke-width:1.5;stroke-dasharray:3 4"/>
+    <text x="196" y="150" class="lbl-s">tumbles,</text><text x="196" y="168" class="lbl-s">falls in</text>
+    <text x="20" y="320" class="lbl-s">free shapes, real gravity, no rules</text>
+    <!-- 2 Poly Bridge -->
+    <text x="340" y="34" class="lbl">Poly Bridge</text>
+    <text x="340" y="54" class="lbl-s t-soft">click joint to joint; straight beams</text>
+    <path d="M340 190 H420 V300 H340Z M540 190 H620 V300 H540Z" class="f-terr"/>
+    <g style="fill:#BFD3F5"><circle cx="440" cy="110" r="2"/><circle cx="460" cy="110" r="2"/><circle cx="480" cy="110" r="2"/><circle cx="500" cy="110" r="2"/><circle cx="520" cy="110" r="2"/><circle cx="440" cy="150" r="2"/><circle cx="500" cy="150" r="2"/><circle cx="520" cy="150" r="2"/><circle cx="460" cy="150" r="2"/><circle cx="440" cy="230" r="2"/><circle cx="500" cy="230" r="2"/></g>
+    <g style="stroke:#E8A040;stroke-width:6;stroke-linecap:round"><path d="M420 190 L460 190 L500 190 L540 190"/></g>
+    <g style="fill:none;stroke:#8C5A35;stroke-width:4;stroke-linecap:round"><path d="M420 190 L440 150 L460 190 L480 150 L500 190 L520 150 L540 190 M440 150 H520"/></g>
+    <g style="fill:#FFFDF7;stroke:#2B2D42;stroke-width:1.5"><circle cx="420" cy="190" r="5"/><circle cx="460" cy="190" r="5"/><circle cx="500" cy="190" r="5"/><circle cx="540" cy="190" r="5"/><circle cx="440" cy="150" r="5"/><circle cx="480" cy="150" r="5"/><circle cx="520" cy="150" r="5"/></g>
+    <rect x="412" y="186" width="10" height="10" style="fill:#E5483A"/><rect x="538" y="186" width="10" height="10" style="fill:#E5483A"/>
+    <text x="340" y="320" class="lbl-s">every beam snaps to a joint</text>
+    <!-- 3 Ours -->
+    <text x="660" y="34" class="lbl">Roads Not Included</text>
+    <text x="660" y="54" class="lbl-s t-soft">your stroke, tidied, fixed in place</text>
+    <path d="M660 190 H740 V300 H660Z M860 190 H940 V300 H860Z" class="f-terr"/>
+    <rect x="660" y="186" width="80" height="6" class="f-road"/><rect x="860" y="186" width="80" height="6" class="f-road"/>
+    <path d="M742 152 C760 140 774 140 788 132 C800 126 812 132 822 128 C836 124 848 140 858 150" class="graphite" style="stroke-width:2.2" filter="url(#wob)"/>
+    <text x="770" y="112" class="xs t-soft">what you drew</text>
+    <path d="M740 188 Q800 158 860 188 L860 198 Q800 168 740 198 Z" class="f-wood e-wood"/>
+    <path d="M740 193 Q800 163 860 193" style="fill:none;stroke:#8C5A35;stroke-width:9;stroke-dasharray:1.3 9.5;opacity:.55"/>
+    <path d="M734 200 l8 -10 M866 200 l-8 -10" style="stroke:#3FAE5E;stroke-width:3;stroke-linecap:round"/>
+    <text x="664" y="232" class="xs">ends snap flush</text><text x="664" y="246" class="xs">to the bank (≤ 0.25 m)</text>
+    <text x="800" y="232" class="xs" text-anchor="middle">0.5 m segments inside</text>
+    <text x="660" y="320" class="lbl-s">exact curve; snaps only when overloaded</text>
+  </svg></div><h3>C · Exact smoothed curve, fixed in place <span class="chip rec">recommended</span><span class="mine">your pick</span></h3><p>Draw freely and get your shape, tidied into a smooth curve. It stays where it touches a bank, the ground or a post, and 0.5 m segments inside carry the load. It only falls when one snaps.</p></label>
+    </div>
+    <p class="status">How C works, if the team picks it:</p>
+  <div class="opts n3">
+    <div class="why"><b>Not a grid.</b> No cells, no joints, no snapping to points. The shape follows your hand, tidied: shaky lines are smoothed, crests and dips rounded to a 2 m radius, and anything steeper than 24° turns red and isn't built.</div>
+    <div class="why"><b>Only four small snaps.</b> An end within 0.25 m of a bank or road meets it flush. A new stroke started within 0.3 m of an end joins it. Posts are always vertical. Everything is clipped to the zone.</div>
+    <div class="why"><b>Fixed, not loose.</b> Unlike Crayon Physics, a drawn shape is static and holds where it touches a bank, the ground or a post. It only becomes a falling physics piece when a segment snaps under load, as in Poly Bridge.</div>
+  </div>
+    <textarea class="note-in" id="note-D1b" rows="1" placeholder="Note on D1b (optional)" aria-label="Note on D1b"></textarea>
+  </article>
+</section>
+
+<!-- ================= THE DRAWING SPEC ================= -->
+<section class="group" aria-labelledby="g1">
+  <div class="head">
+    <span class="eyebrow">Group 1 · new from the drawing spec</span>
+    <h2 id="g1">Drawing and the stock on screen</h2>
+  </div>
+
+  <!-- Q1 -->
+  <article class="q" id="Q1" data-title="Stock strip on screen">
+    <div class="qhead"><span class="qid">Q1</span><h3>When does the stock show on screen?</h3>
+      <p>The stock is just three numbers: wood, stone and metal. They already show on the truck's material rack and on the clipboard's tray. This is the small strip next to the tool hotbar, bottom centre.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="Q1" value="A" data-label="Only after a change, and while Tab is held" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="Two small game screens. Left, just after collecting: the stock strip sits beside the hotbar with a +3 wood pop. Right, four seconds later: the strip is gone, and a Tab key hint shows where it would appear.">
+          <text x="8" y="18" class="lbl-s">just collected</text>
+          <text x="156" y="18" class="lbl-s">4 s later</text>
+          <g>
+            <rect x="8" y="26" width="138" height="112" rx="6" class="f-sky"/>
+            <rect x="8" y="88" width="138" height="50" class="f-grass"/>
+            <rect x="24" y="78" width="12" height="11" class="f-bark"/>
+            <rect x="52" y="100" width="12" height="5" rx="1" class="f-wood" transform="rotate(-20 58 102)"/>
+            <path d="M66 104 q14 6 22 16" style="fill:none;stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:2 3"/>
+            <path d="M77 76 v10 M72 81 h10" style="stroke:#2B2D42;stroke-width:1.5"/>
+            <use href="#hotbar" transform="translate(18 122) scale(.58)"/>
+            <use href="#strip" transform="translate(76 120) scale(.66)"/>
+            <text x="92" y="113" class="xs t-wood" style="font-weight:700">+3 wood</text>
+            <rect x="8" y="26" width="138" height="112" rx="6" style="fill:none;stroke:#2B2D42;stroke-width:1.5"/>
+          </g>
+          <g>
+            <rect x="154" y="26" width="138" height="112" rx="6" class="f-sky"/>
+            <rect x="154" y="88" width="138" height="50" class="f-grass"/>
+            <rect x="170" y="78" width="12" height="11" class="f-bark"/>
+            <path d="M223 76 v10 M218 81 h10" style="stroke:#2B2D42;stroke-width:1.5"/>
+            <use href="#hotbar" transform="translate(164 122) scale(.58)"/>
+            <use href="#strip" transform="translate(222 120) scale(.66)" opacity=".18"/>
+            <rect x="250" y="98" width="30" height="16" rx="3" style="fill:#FFF8EC;stroke:#2B2D42;stroke-width:1.2"/>
+            <text x="256" y="110" class="xs">Tab</text>
+            <rect x="154" y="26" width="138" height="112" rx="6" style="fill:none;stroke:#2B2D42;stroke-width:1.5"/>
+          </g>
+          <text x="8" y="160" class="lbl-s">pops up for 4 s after</text>
+          <text x="8" y="178" class="lbl-s">any change, then fades</text>
+          <text x="156" y="160" class="lbl-s">hold Tab to peek;</text>
+          <text x="156" y="178" class="lbl-s">the rack shows it too</text>
+        </svg></div>
+        <h3>A · Only after a change, and while Tab is held <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>The screen stays clean. The strip appears when the stock changes, so you notice when a teammate collects or a bridge spends.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q1" value="B" data-label="Always visible">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="One game screen with the stock strip permanently beside the hotbar.">
+          <rect x="20" y="20" width="260" height="136" rx="8" class="f-sky"/>
+          <rect x="20" y="96" width="260" height="60" class="f-grass"/>
+          <rect x="48" y="80" width="16" height="18" class="f-bark"/>
+          <path d="M150 74 v12 M144 80 h12" style="stroke:#2B2D42;stroke-width:1.6"/>
+          <use href="#hotbar" transform="translate(58 132)"/>
+          <use href="#strip" transform="translate(158 130)"/>
+          <rect x="20" y="20" width="260" height="136" rx="8" style="fill:none;stroke:#2B2D42;stroke-width:1.5"/>
+          <text x="20" y="180" class="lbl-s">always on screen, even when nothing changes</text>
+        </svg></div>
+        <h3>B · Always visible <span class="mine">your pick</span></h3>
+        <p>The stock is never hidden. It's one more thing on screen all the time, and it duplicates the rack.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-Q1" rows="1" placeholder="Note on Q1 (optional)" aria-label="Note on Q1"></textarea>
+  </article>
+
+  <p class="why"><b>Parked for now (16 Nov):</b> Q2, how you move the pencil (free cursor or crosshair), and Q3, zones longer than 16 m. They come back once the questions below are settled.</p>
+
+  <!-- Q4 -->
+  <article class="q" id="Q4" data-title="Span lengths on the sheet">
+    <div class="qhead"><span class="qid">Q4</span><h3>Does the sheet show the span between supports?</h3>
+      <p>Black triangles mark where the shape is held up: a bank, the ground under a post, a block. The question is how much the sheet tells you beyond that. Here, a 7 m gap with one post off-centre.</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="Q4" value="A" data-label="Supports plus span lengths in metres" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 190" role="img" aria-label="Support triangles plus dimension lines reading 2.2 metres and 4.8 metres between them.">
+          <use href="#spanBase"/>
+          <path d="M70 76 H120 M120 76 H230" class="ink thin" marker-start="url(#arr)" marker-end="url(#arr)"/>
+          <path d="M70 68 V84 M120 68 V84 M230 68 V84" class="ink thin"/>
+          <text x="95" y="66" class="lbl-s" text-anchor="middle">2.2 m</text>
+          <text x="175" y="66" class="lbl-s" text-anchor="middle">4.8 m</text>
+          <text x="10" y="24" class="lbl-s">supports + lengths</text>
+        </svg></div>
+        <h3>A · Supports and span lengths <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>A drafting look that gives a number, not a verdict. You still learn what wood can span by trying, and the crossing stays tense.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q4" value="B" data-label="Supports only">
+        <div class="sheet"><svg viewBox="0 0 300 190" role="img" aria-label="Only the support triangles, no lengths.">
+          <use href="#spanBase"/>
+          <text x="10" y="24" class="lbl-s">supports only</text>
+        </svg></div>
+        <h3>B · Supports only <span class="mine">your pick</span></h3>
+        <p>Less help. You judge spans by eye against the 1 m grid.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q4" value="C" data-label="Supports, lengths and a too-long warning">
+        <div class="sheet"><svg viewBox="0 0 300 190" role="img" aria-label="Support triangles and lengths, with the 4.8 metre span marked red and labelled too long for wood.">
+          <use href="#spanBase"/>
+          <path d="M120 76 H230" style="fill:none;stroke:var(--red);stroke-width:2" marker-start="url(#arrR)" marker-end="url(#arrR)"/>
+          <path d="M70 76 H120" class="ink thin" marker-start="url(#arr)" marker-end="url(#arr)"/>
+          <path d="M70 68 V84 M120 68 V84 M230 68 V84" class="ink thin"/>
+          <text x="95" y="66" class="lbl-s t-ok" text-anchor="middle">2.2 m ✓</text>
+          <text x="175" y="54" class="lbl-s t-red" text-anchor="middle">4.8 m</text>
+          <text x="175" y="70" class="xs t-red" text-anchor="middle">too long for wood!</text>
+          <text x="10" y="24" class="lbl-s">the sheet judges it</text>
+        </svg></div>
+        <h3>C · Plus a "too long" warning <span class="mine">your pick</span></h3>
+        <p>Very readable, but the sheet answers "will it hold?" before the truck does. Overlaps with the TEST stamp (D5).</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-Q4" rows="1" placeholder="Note on Q4 (optional)" aria-label="Note on Q4"></textarea>
+  </article>
+
+  <!-- Q5 -->
+  <article class="q" id="Q5" data-title="Shape width (lanes)">
+    <div class="qhead"><span class="qid">Q5</span><h3>How wide can a drawn shape be?</h3>
+      <p>Seen from behind the truck, looking along the road. The wheels are 1.90 m apart centre to centre, and each tyre is 0.40 m wide. A deck one lane (1 m) wide costs 1 wood per metre.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="Q5" value="A" data-label="Three presets: Full 3 m, Rails 2 × 1 m, Path 1 m" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 200" role="img" aria-label="Three rear views. Full: a 3 metre deck under the whole truck. Rails: two 1 metre strips, one under each wheel, with air between. Path: a 1 metre strip with a person on it.">
+          <text x="50" y="24" class="lbl-s" text-anchor="middle">Full · 3 m</text>
+          <text x="150" y="24" class="lbl-s" text-anchor="middle">Rails · 2 × 1 m</text>
+          <text x="250" y="24" class="lbl-s" text-anchor="middle">Path · 1 m</text>
+          <path d="M100 34 V190 M200 34 V190" style="stroke:#E9DCC4;stroke-width:1.5"/>
+          <g id="rearT">
+            <rect x="20" y="104" width="60" height="24" rx="4" class="f-mustard e-truck"/>
+            <rect x="20" y="120" width="60" height="3" class="f-teal"/>
+            <rect x="28" y="88" width="44" height="18" rx="5" class="f-mustard e-truck"/>
+            <rect x="34" y="92" width="32" height="10" rx="2" class="f-sky"/>
+            <rect x="20.1" y="126.6" width="10.4" height="23.4" rx="3" class="f-rubber"/>
+            <rect x="69.5" y="126.6" width="10.4" height="23.4" rx="3" class="f-rubber"/>
+          </g>
+          <rect x="11" y="150" width="78" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <use href="#rearT" transform="translate(100 0)"/>
+          <rect x="112.3" y="150" width="26" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <rect x="161.7" y="150" width="26" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <g transform="translate(250 150) scale(.46)"><use href="#fig" class="f-purple"/></g>
+          <rect x="237" y="150" width="26" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <text x="50" y="178" class="xs" text-anchor="middle">3 wood per m</text>
+          <text x="150" y="178" class="xs" text-anchor="middle">2 wood per m</text>
+          <text x="250" y="178" class="xs" text-anchor="middle">1 wood per m</text>
+          <text x="50" y="194" class="xs t-soft" text-anchor="middle">safe, wide</text>
+          <text x="150" y="194" class="xs t-soft" text-anchor="middle">cheap; mind the gap</text>
+          <text x="250" y="194" class="xs t-soft" text-anchor="middle">people only</text>
+        </svg></div>
+        <h3>A · Three presets: Full, Rails, Path <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Every preset fits the truck's real wheel track, so nobody can draw a deck the tyres hang off. Rails is the cheap, risky one: 0.30 m to spare each side of the tyre and a 0.9 m slot in the middle a person can fall through.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q5" value="B" data-label="1 to 3 m wide plus a left / centre / right tab (as specced)">
+        <div class="sheet"><svg viewBox="0 0 300 200" role="img" aria-label="Two rear views. A 2 metre deck centred: both tyres hang about 0.15 metres off the edges, circled red. A 2 metre deck on the left tab: the right wheels have nothing under them and the truck tips.">
+          <text x="75" y="24" class="lbl-s" text-anchor="middle">2 m, centred</text>
+          <text x="225" y="24" class="lbl-s" text-anchor="middle">2 m, left tab</text>
+          <path d="M150 34 V190" style="stroke:#E9DCC4;stroke-width:1.5"/>
+          <use href="#rearT" transform="translate(25 0)"/>
+          <rect x="49" y="150" width="52" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <circle cx="47" cy="146" r="9" style="fill:none;stroke:var(--red);stroke-width:2"/>
+          <circle cx="103" cy="146" r="9" style="fill:none;stroke:var(--red);stroke-width:2"/>
+          <g transform="rotate(14 186 150)"><use href="#rearT" transform="translate(175 0)"/></g>
+          <rect x="186" y="150" width="52" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <path d="M284 112 q8 12 2 26" style="fill:none;stroke:var(--red);stroke-width:2" marker-end="url(#arrR)"/>
+          <text x="75" y="178" class="xs t-red" text-anchor="middle">tyres hang 0.15 m off</text>
+          <text x="225" y="178" class="xs t-red" text-anchor="middle">right wheels on air</text>
+          <text x="75" y="194" class="xs t-soft" text-anchor="middle">each edge</text>
+          <text x="225" y="194" class="xs t-soft" text-anchor="middle">the truck tips in</text>
+        </svg></div>
+        <h3>B · 1–3 m plus left / centre / right <span class="mine">your pick</span></h3>
+        <p>What the spec said. Most of its combinations don't fit the truck: only 3 m centred carries both wheels safely.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-Q5" rows="1" placeholder="Note on Q5 (optional)" aria-label="Note on Q5"></textarea>
+  </article>
+
+  <!-- Q6 -->
+  <article class="q" id="Q6" data-title="Preview and ghost look">
+    <div class="qhead"><span class="qid">Q6</span><h3>What do the live preview and the unpaid ghost look like in the world?</h3>
+      <p>Two different states. The <b>preview</b> is someone still drawing: nothing is built or paid. The <b>ghost</b> is a stamped order: it will build as material comes in. The proposed swatch is very close to player 1's overalls:</p>
+      <div class="swatches" style="grid-column:2"><span class="sw"><i style="background:#3B82F6"></i>Worker Blue <code>#3B82F6</code> (player 1)</span><span class="sw"><i style="background:#4D7CFE"></i>Blueprint Blue <code>#4D7CFE</code> (proposed)</span></div></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="Q6" value="A" data-label="Preview in pencil grey; ghost in blue with white grid lines" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 200" role="img" aria-label="Top: while the pink player draws, the shape in the world is a grey dashed pencil outline with hatching. Bottom: after the stamp, the unpaid shape is see-through blue with white grid lines, clearly different from the blue player standing next to it.">
+          <use href="#gapW"/>
+          <path d="M80 52 Q150 36 220 52 L220 64 Q150 48 80 64 Z" style="fill:url(#hatchG);stroke:#8A8FA6;stroke-width:1.8;stroke-dasharray:4 3"/>
+          <g transform="translate(46 57) scale(.4)"><use href="#fig" class="f-pink"/><use href="#figClip"/></g>
+          <text x="8" y="16" class="xs">1 · Pink is still drawing: a pencil-grey sketch</text>
+          <g transform="translate(0 104)">
+            <use href="#gapW"/>
+            <path d="M80 52 Q150 36 220 52 L220 64 Q150 48 80 64 Z" style="fill:url(#bpgrid);stroke:#4D7CFE;stroke-width:1.8;stroke-dasharray:6 3"/>
+            <g transform="translate(252 57) scale(.4)"><use href="#fig" class="f-blue"/></g>
+            <text x="8" y="16" class="xs">2 · stamped, not paid yet: blue, see-through, grid</text>
+          </g>
+        </svg></div>
+        <h3>A · Preview grey, ghost blue with a grid <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Grey pencil means "only a sketch"; blue with Kerb White grid lines means "ordered, waiting for material". The grid and the see-through fill tell the ghost apart from a blue-overalled player, so it stays readable for colourblind players too.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q6" value="B" data-label="Both in Blueprint Blue (as specced)">
+        <div class="sheet"><svg viewBox="0 0 300 200" role="img" aria-label="Top: the preview while drawing is a faint blue outline. Bottom: the stamped ghost is the same blue. A red question asks which one is real.">
+          <use href="#gapW"/>
+          <path d="M80 52 Q150 36 220 52 L220 64 Q150 48 80 64 Z" class="ghost" style="opacity:.7"/>
+          <g transform="translate(46 57) scale(.4)"><use href="#fig" class="f-pink"/><use href="#figClip"/></g>
+          <text x="8" y="16" class="xs">1 · Pink is still drawing: faint blue</text>
+          <g transform="translate(0 104)">
+            <use href="#gapW"/>
+            <path d="M80 52 Q150 36 220 52 L220 64 Q150 48 80 64 Z" class="ghost"/>
+            <g transform="translate(252 57) scale(.4)"><use href="#fig" class="f-blue"/></g>
+            <text x="8" y="16" class="xs">2 · stamped, not paid yet: blue</text>
+          </g>
+          <text x="150" y="104" class="lbl-s t-red" text-anchor="middle">sketch or order?</text>
+        </svg></div>
+        <h3>B · Both in Blueprint Blue <span class="mine">your pick</span></h3>
+        <p>What the spec said. One colour for both, so from across the map you can't tell whether a shape is a teammate's sketch or a stamped order that needs your wood.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-Q6" rows="1" placeholder="Note on Q6 (optional)" aria-label="Note on Q6"></textarea>
+  </article>
+
+  <!-- Q7 -->
+  <article class="q" id="Q7" data-title="Removing a shape">
+    <div class="qhead"><span class="qid">Q7</span><h3>How do you get rid of a shape you don't want?</h3>
+      <p>A zone holds up to 3 shapes, and stock can't be taken back out. Without a way to remove one, a bad bridge blocks its zone until something breaks it.</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="Q7" value="A" data-label="Erase the unbuilt ghost for free; break built segments with tools for half back" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 200" role="img" aria-label="Left: on the sheet, right-click erases the blue unbuilt part of a shape for free. Right: in the world, a player hits a built segment with the crowbar; after three hits it breaks and drops half its wood.">
+          <rect x="8" y="26" width="134" height="86" class="f-paper" style="stroke:#2B2D42;stroke-width:1.2"/>
+          <rect x="8" y="26" width="134" height="86" fill="url(#gridS)" opacity=".7"/>
+          <path d="M10 70 H36 V104 H114 V70 H140" style="fill:none;stroke:#B9754A;stroke-width:2"/>
+          <path d="M36 68 Q75 56 114 68 L114 73 Q75 61 36 73 Z" class="ghost" style="stroke-width:1.4"/>
+          <clipPath id="q7c"><rect x="0" y="0" width="72" height="200"/></clipPath>
+          <path d="M36 68 Q75 56 114 68 L114 73 Q75 61 36 73 Z" class="f-wood e-wood" style="stroke-width:1" clip-path="url(#q7c)"/>
+          <g transform="translate(96 54) rotate(-25)"><rect x="-10" y="-6" width="22" height="12" rx="3" class="f-pink"/><rect x="-10" y="-6" width="8" height="12" rx="2" class="f-chrome"/></g>
+          <path d="M84 66 q6 -4 12 0 M88 72 q6 -4 12 0" style="fill:none;stroke:#8A8FA6;stroke-width:1.5"/>
+          <text x="8" y="18" class="xs">RMB on the blue part</text>
+          <text x="8" y="132" class="lbl-s">erase the ghost:</text><text x="8" y="150" class="lbl-s">free (it's unpaid)</text>
+          <g>
+            <rect x="152" y="26" width="140" height="86" class="f-sky" opacity=".5"/>
+            <path d="M152 70 H186 V112 H152Z" class="f-terr"/>
+            <rect x="152" y="66" width="34" height="5" class="f-road"/>
+            <path d="M186 67 L292 63 L292 70 L186 74 Z" class="f-wood e-wood" style="stroke-width:1"/>
+            <path d="M200 66.5 v7 M213 66 v7 M226 65.5 v7" style="stroke:#8C5A35;stroke-width:1;opacity:.6"/>
+            <path d="M208 62 l-4 -6 M212 61 v-7 M216 62 l4 -6" style="stroke:var(--red);stroke-width:1.8;stroke-linecap:round"/>
+            <g transform="translate(176 67) scale(.4)"><use href="#fig" class="f-purple"/></g>
+            <path d="M184 42 L206 64" style="stroke:#3D5A80;stroke-width:3;stroke-linecap:round"/>
+            <rect x="196" y="82" width="10" height="4" rx="1" class="f-wood" transform="rotate(25 201 84)"/>
+            <rect x="214" y="92" width="10" height="4" rx="1" class="f-wood" transform="rotate(-15 219 94)"/>
+          </g>
+          <text x="152" y="18" class="xs">hit a built segment</text>
+          <text x="152" y="132" class="lbl-s">3 hits: it breaks,</text><text x="152" y="150" class="lbl-s">half comes back</text>
+          <text x="8" y="182" class="xs t-soft">breaking a middle segment can drop the rest: the solver decides</text>
+        </svg></div>
+        <h3>A · Erase the ghost; break built parts with tools <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Erasing unbuilt ghost costs nothing, since it was never paid. A built segment takes 3 tool hits, like a rock, and gives back half its material as drops. Demolition stays physical, and it can go wrong in a funny way.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q7" value="B" data-label="No removal; it stays until it breaks">
+        <div class="sheet"><svg viewBox="0 0 300 200" role="img" aria-label="A bad sagging bridge over the gap with a tag reading Zone full, three of three shapes. Nothing can remove it.">
+          <g transform="translate(0 40)">
+            <use href="#gapW"/>
+            <path d="M80 57 Q150 92 220 57 L220 64 Q150 99 80 64 Z" class="f-wood e-wood" style="stroke-width:1"/>
+            <path d="M146 66 l-4 -8 M152 64 v-9 M158 66 l4 -8" style="stroke:var(--red);stroke-width:1.8;stroke-linecap:round"/>
+            <text x="186" y="40" class="xs">creak…</text>
+          </g>
+          <g transform="translate(176 20) rotate(3)"><rect width="114" height="38" rx="4" class="f-paper" style="stroke:var(--red);stroke-width:1.6"/><text x="8" y="16" class="xs t-red">Zone full</text><text x="8" y="31" class="xs t-red">3 / 3 shapes</text></g>
+          <text x="8" y="164" class="lbl-s">it stays until it breaks</text>
+          <text x="8" y="182" class="lbl-s">(or a bomb breaks it)</text>
+        </svg></div>
+        <h3>B · No removal <span class="mine">your pick</span></h3>
+        <p>Simplest. A mistake stays in the world until a load or a fuel-can bomb breaks it, which can lock a zone at 3 shapes.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q7" value="C" data-label="A VOID stamp removes the whole shape for half back">
+        <div class="sheet"><svg viewBox="0 0 300 200" role="img" aria-label="On the sheet, a red VOID stamp lands on the drawing; in the world the whole shape vanishes in a puff and half its wood pops back.">
+          <rect x="8" y="26" width="140" height="110" class="f-paper" style="stroke:#2B2D42;stroke-width:1.2"/>
+          <rect x="8" y="26" width="140" height="110" fill="url(#gridS)" opacity=".7"/>
+          <path d="M10 80 H38 V126 H118 V80 H146" style="fill:none;stroke:#B9754A;stroke-width:2"/>
+          <path d="M38 78 Q78 64 118 78 L118 84 Q78 70 38 84 Z" class="f-wood e-wood" style="stroke-width:1;opacity:.6"/>
+          <g transform="translate(78 82) rotate(-10)"><rect x="-38" y="-17" width="76" height="34" rx="4" style="fill:rgba(230,59,46,.06);stroke:var(--red);stroke-width:3"/><text x="0" y="8" text-anchor="middle" class="lbl t-red" style="letter-spacing:.1em">VOID</text></g>
+          <g transform="translate(0 20)">
+            <path d="M160 70 H184 V116 H160Z M270 70 H296 V116 H270Z" class="f-terr"/>
+            <g style="fill:#F2EEE6;stroke:#8A8FA6;stroke-width:1.2"><circle cx="208" cy="66" r="10"/><circle cx="226" cy="60" r="13"/><circle cx="246" cy="66" r="10"/></g>
+            <text x="200" y="38" class="lbl-s t-wood">+5 wood</text>
+          </g>
+          <text x="8" y="164" class="lbl-s">stamp VOID: the whole shape goes,</text>
+          <text x="8" y="182" class="lbl-s">half its material comes back at once</text>
+        </svg></div>
+        <h3>C · A VOID stamp <span class="mine">your pick</span></h3>
+        <p>Quick and clean from the sheet, from anywhere in the zone. It's less physical, and the refund lands straight in the stock.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-Q7" rows="1" placeholder="Note on Q7 (optional)" aria-label="Note on Q7"></textarea>
+  </article>
+  <!-- Q8 -->
+  <article class="q" id="Q8" data-title="Putting cargo in the trunk">
+    <div class="qhead"><span class="qid">Q8</span><h3>With no snapping, how does cargo go into the trunk?</h3>
+      <p>Follows from your direction on placement (P4). Today the trunk is a 2 × 2 × 3 slot grid: you aim at the bed and a ghost shows the slot. Items in slots ride locked to the truck, and only a hard bump throws one out. That's what keeps cargo steady over the network (Phase 3).</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="Q8" value="A" data-label="Toss or set it in physically; it settles into the nearest free slot" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="A player tosses a crate in an arc into the truck bed. It lands slightly askew, and an arrow shows it settling into the nearest free slot of a faint slot grid.">
+          <rect width="300" height="170" class="f-sky" opacity=".5"/><rect y="170" width="300" height="26" class="f-grass"/>
+          <use href="#truckS" transform="translate(20 170) scale(2.4)"/>
+          <g style="fill:none;stroke:#8A8FA6;stroke-width:1;stroke-dasharray:3 3"><rect x="30" y="50" width="50" height="24"/><rect x="80" y="50" width="50" height="24"/><rect x="30" y="74" width="50" height="24"/><rect x="80" y="74" width="50" height="24"/></g>
+          <rect x="32" y="76" width="46" height="21" rx="2" class="f-bark"/><path d="M40 80 h30 M40 92 h30" style="stroke:#FFF8EC;stroke-width:1"/>
+          <rect x="88" y="66" width="44" height="21" rx="2" class="f-bark" transform="rotate(-12 110 76)" opacity=".55"/>
+          <rect x="82" y="76" width="46" height="21" rx="2" class="f-bark"/><path d="M90 80 h30 M90 92 h30" style="stroke:#FFF8EC;stroke-width:1"/>
+          <path d="M238 92 Q190 20 128 56" style="fill:none;stroke:#2B2D42;stroke-width:1.5;stroke-dasharray:4 4" marker-end="url(#arr)"/>
+          <g transform="translate(252 170) scale(.6)"><use href="#fig" class="f-pink"/></g>
+          <text x="150" y="20" class="xs">Q toss or G set down</text>
+          <text x="8" y="120" class="xs">lands askew, then</text><text x="8" y="134" class="xs">slides into its slot</text>
+          <text x="8" y="190" class="xs">feels physical; rides as steady as today</text>
+        </svg></div>
+        <h3>A · Put it in by hand; it settles into a slot <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>You throw or drop it into the bed like anything else. Once it has rested inside the bed for 0.3 s, it slides into the nearest free slot and locks. No ghost and no aiming at cells, but the ride, payload and bounce-out stay as they are.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q8" value="B" data-label="Fully physical stacking in the bed">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="Crates pile up askew in the truck bed as loose physics objects; on a turn, one slides off the back.">
+          <rect width="300" height="170" class="f-sky" opacity=".5"/><rect y="170" width="300" height="26" class="f-grass"/>
+          <use href="#truckS" transform="translate(70 170) scale(2.4)"/>
+          <rect x="84" y="76" width="44" height="21" rx="2" class="f-bark" transform="rotate(6 106 86)"/>
+          <rect x="128" y="74" width="44" height="21" rx="2" class="f-bark" transform="rotate(-9 150 84)"/>
+          <rect x="100" y="52" width="44" height="21" rx="2" class="f-bark" transform="rotate(14 122 62)"/>
+          <rect x="34" y="110" width="40" height="20" rx="2" class="f-bark" transform="rotate(-40 54 120)"/>
+          <path d="M84 70 q-20 10 -30 30" style="fill:none;stroke:var(--red);stroke-width:2" marker-end="url(#arrR)"/>
+          <text x="8" y="22" class="xs">every item is a physics body on a moving truck</text>
+          <text x="8" y="190" class="xs t-red">slides on turns, jitters under lag, falls out often</text>
+        </svg></div>
+        <h3>B · Fully physical stacking <span class="mine">your pick</span></h3>
+        <p>The most "real" and the funniest to watch. Physics objects stacked on a moving, networked truck is the thing Phase 3 avoided: they jitter under lag, drift through the bed and fall out far more than the bump rule allows.</p>
+      </label>
+      <label class="opt"><input type="radio" name="Q8" value="C" data-label="Keep today's slot ghost (aim + LMB)">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="Aiming at the truck bed shows a green ghost in the next free slot; LMB places the crate there.">
+          <rect width="300" height="170" class="f-sky" opacity=".5"/><rect y="170" width="300" height="26" class="f-grass"/>
+          <use href="#truckS" transform="translate(20 170) scale(2.4)"/>
+          <rect x="32" y="76" width="46" height="21" rx="2" class="f-bark"/>
+          <rect x="82" y="76" width="46" height="21" rx="2" style="fill:rgba(91,227,125,.25);stroke:var(--ghostG);stroke-width:2;stroke-dasharray:4 3"/>
+          <path d="M105 80 v10 M100 85 h10" style="stroke:#2B2D42;stroke-width:1.5"/>
+          <g transform="translate(252 170) scale(.6)"><use href="#fig" class="f-pink"/></g>
+          <path d="M240 108 L130 88" style="stroke:#39E6FF;stroke-width:1.5;stroke-dasharray:3 4"/>
+          <text x="150" y="40" class="xs">aim at the bed, LMB</text>
+          <text x="8" y="190" class="xs">today: the one snap that would remain</text>
+        </svg></div>
+        <h3>C · Keep today's slot ghost <span class="mine">your pick</span></h3>
+        <p>Built and bot-tested. It's precise, but it's the one snapping ghost left in the game, which goes against your direction.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-Q8" rows="1" placeholder="Note on Q8 (optional)" aria-label="Note on Q8"></textarea>
+  </article>
+</section>
+
+<!-- ================= THE PIVOT ================= -->
+<section class="group" aria-labelledby="g2">
+  <div class="head">
+    <span class="eyebrow">Group 2 · the shared-stock pivot (Pivot_SharedStock.md)</span>
+    <h2 id="g2">Materials become a crew stock</h2>
+    <p class="lede" style="font-size:1rem">Nothing here changes DesignDoc or DevelopmentPlan until you sign it off. Cargo and fuel cans stay physical whatever you pick.</p>
+  </div>
+
+  <!-- P1 -->
+  <article class="q" id="P1" data-title="Adopt the shared stock">
+    <div class="qhead"><span class="qid">P1</span><h3>Collect materials into a shared stock instead of carrying them?</h3>
+      <p>The Architect draws with material, and you ruled out the trunk as its source ("the truck is where you put your cargo").</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="P1" value="A" data-label="Yes, a shared stock" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="A felled tree pops out planks that fly to the nearby player with a +3 wood pop; the truck's rack in the background fills with planks for the whole crew.">
+          <rect width="300" height="150" class="f-sky" opacity=".5"/>
+          <rect y="150" width="300" height="46" class="f-grass"/>
+          <rect x="40" y="128" width="16" height="22" class="f-bark"/>
+          <g class="f-wood" style="stroke:#8C5A35;stroke-width:1">
+            <rect x="74" y="116" width="18" height="7" rx="1" transform="rotate(-25 83 119)"/>
+            <rect x="96" y="100" width="18" height="7" rx="1" transform="rotate(15 105 103)"/>
+          </g>
+          <path d="M92 124 Q110 126 124 118 M114 106 Q122 108 128 112" style="fill:none;stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:2 3"/>
+          <g transform="translate(140 150) scale(.62)"><use href="#fig" class="f-pink"/></g>
+          <text x="126" y="78" class="lbl-s t-wood" style="font-weight:700">+3 wood</text>
+          <g transform="translate(188 150) scale(.48)"><use href="#truckM"/>
+            <g class="f-wood" style="stroke:#8C5A35;stroke-width:2"><rect x="16" y="-104" width="104" height="10" rx="2"/><rect x="16" y="-92" width="104" height="10" rx="2"/><rect x="16" y="-80" width="104" height="8" rx="2"/></g></g>
+          <text x="196" y="80" class="xs">the rack shows</text><text x="196" y="94" class="xs">the crew's stock</text>
+          <text x="8" y="22" class="lbl-s">chop → drops fly to you → one stock for everyone</text>
+          <text x="8" y="182" class="xs">anyone, anywhere: no carrying, no trunk space</text>
+        </svg></div>
+        <h3>A · Yes, a shared stock <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Materials become a quick shared resource. The trunk is for cargo and fuel only. Carrying, stacking and throwing stay, for cargo.</p>
+      </label>
+      <label class="opt"><input type="radio" name="P1" value="B" data-label="No, keep carrying blocks by hand">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="A player carries a wood beam on their shoulder from the truck's trunk to the gap, as today.">
+          <rect width="300" height="150" class="f-sky" opacity=".5"/>
+          <rect y="150" width="300" height="46" class="f-grass"/>
+          <g transform="translate(14 150) scale(.48)"><use href="#truckM"/>
+            <rect x="20" y="-100" width="40" height="28" class="f-stone e-stone"/><rect x="64" y="-90" width="60" height="18" class="f-wood e-wood"/></g>
+          <g transform="translate(176 150) scale(.62)"><use href="#fig" class="f-pink"/></g>
+          <rect x="146" y="98" width="70" height="10" rx="2" class="f-wood e-wood" transform="rotate(-6 181 103)"/>
+          <path d="M212 132 H246" class="ink thin" marker-end="url(#arr)"/>
+          <path d="M256 150 V196" style="stroke:#2B2D42;stroke-width:1;stroke-dasharray:3 3"/>
+          <text x="232" y="172" class="xs">the gap</text>
+          <text x="8" y="22" class="lbl-s">today: harvest, carry, load, carry again</text>
+          <text x="8" y="182" class="xs">blocks fill the trunk; the Architect needs another source</text>
+        </svg></div>
+        <h3>B · No, keep hauling <span class="mine">your pick</span></h3>
+        <p>Phases 3–5 stay as built, with the bucket brigade and the slapstick. The Architect then needs a different material source, since the trunk is ruled out.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-P1" rows="1" placeholder="Note on P1 (optional)" aria-label="Note on P1"></textarea>
+  </article>
+
+  <!-- P2 -->
+  <article class="q" id="P2" data-title="Stock weight">
+    <div class="qhead"><span class="qid">P2</span><h3>Does the stock weigh something on the truck?</h3>
+      <p>Per unit: wood 13 kg, stone 75 kg, metal 30 kg (from today's item masses). A full stone stock is 24 × 75 = 1,800 kg.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="P2" value="A" data-label="Yes, it rides on the truck's rack" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="The truck sits low on its springs with a full rack of stone; a label reads plus 1,800 kilograms, and the bridge under it creaks.">
+          <rect width="300" height="196" class="f-sky" opacity=".4"/>
+          <rect y="168" width="300" height="28" class="f-terr"/>
+          <rect y="164" width="300" height="5" class="f-road"/>
+          <g transform="translate(10 172) scale(.82)">
+            <use href="#truckM"/>
+            <g class="f-stone e-stone" style="stroke-width:2"><rect x="14" y="-102" width="32" height="28" rx="3"/><rect x="50" y="-102" width="32" height="28" rx="3"/><rect x="86" y="-102" width="32" height="28" rx="3"/></g>
+            <rect x="0" y="-82" width="214" height="58" rx="7" style="fill:none;stroke:#2B2D42;stroke-width:2;stroke-dasharray:5 4;opacity:.55"/>
+          </g>
+          <path d="M236 70 V120" class="ink" marker-end="url(#arr)"/>
+          <text x="196" y="40" class="lbl">+1,800 kg</text>
+          <text x="196" y="60" class="xs">24 stone on the rack</text>
+          <text x="8" y="22" class="xs">dashed: where it sits when empty</text>
+          <text x="294" y="188" class="xs" text-anchor="end" style="fill:#FFF8EC">bridges and the winch feel it</text>
+        </svg></div>
+        <h3>A · Yes, on the rack <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>"Will it hold?" keeps its teeth: hoarding stone makes your own bridge more likely to break. The structure tests and winch tests keep their heavy cases.</p>
+      </label>
+      <label class="opt"><input type="radio" name="P2" value="B" data-label="No, the stock weighs nothing">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="The same truck with a full rack, riding at normal height; a label reads 0 kilograms.">
+          <rect width="300" height="196" class="f-sky" opacity=".4"/>
+          <rect y="168" width="300" height="28" class="f-terr"/>
+          <rect y="164" width="300" height="5" class="f-road"/>
+          <g transform="translate(10 164) scale(.82)">
+            <use href="#truckM"/>
+            <g class="f-stone e-stone" style="stroke-width:2"><rect x="14" y="-102" width="32" height="28" rx="3"/><rect x="50" y="-102" width="32" height="28" rx="3"/><rect x="86" y="-102" width="32" height="28" rx="3"/></g>
+          </g>
+          <text x="196" y="40" class="lbl">0 kg</text>
+          <text x="196" y="60" class="xs">the rack is decoration</text>
+          <text x="294" y="188" class="xs" text-anchor="end" style="fill:#FFF8EC">only truck and cargo load a bridge</text>
+        </svg></div>
+        <h3>B · No, weightless <span class="mine">your pick</span></h3>
+        <p>Simpler to tune. The heavy test cases ("full stone trunk") then have to come from cargo alone.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-P2" rows="1" placeholder="Note on P2 (optional)" aria-label="Note on P2"></textarea>
+  </article>
+
+  <!-- P3 -->
+  <article class="q" id="P3" data-title="Stock cap">
+    <div class="qhead"><span class="qid">P3</span><h3>Is there a cap on the stock?</h3>
+      <p>Proposed: 40 wood, 24 stone, 12 metal. A tree gives 8 wood, a rock 5 stone, a wreck 4 metal. A "Bigger rack" upgrade could raise it later.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="P3" value="A" data-label="Cap at 40 wood, 24 stone, 12 metal" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="The strip shows wood at 40 in red. A plank drop on the ground has a red outline and a tag reading Wood full, 40 of 40. The player walks past it.">
+          <rect width="300" height="140" class="f-sky" opacity=".5"/>
+          <rect y="140" width="300" height="56" class="f-grass"/>
+          <g transform="translate(96 140) scale(.6)"><use href="#fig" class="f-pink"/></g>
+          <rect x="176" y="132" width="22" height="8" rx="1.5" class="f-wood" style="stroke:var(--ghostR);stroke-width:2.5"/>
+          <g transform="translate(150 84) rotate(-2)"><rect width="126" height="26" rx="4" class="f-paper" style="stroke:var(--red);stroke-width:1.5"/><text x="8" y="18" class="lbl-s t-red">Wood full (40/40)</text></g>
+          <path d="M188 110 V128" style="stroke:var(--red);stroke-width:1.2"/>
+          <g transform="translate(10 14)"><rect width="110" height="24" rx="5" style="fill:#FFF8EC;stroke:#2B2D42;stroke-width:1.2"/>
+            <rect x="7" y="9" width="14" height="6" rx="1" class="f-wood"/><text x="25" y="17" class="xs t-red" style="font-weight:700">40</text>
+            <rect x="46" y="7.5" width="9" height="9" rx="1.5" class="f-stone"/><text x="59" y="17" class="xs">10</text>
+            <rect x="78" y="9.5" width="13" height="5" rx="1" class="f-metal"/><text x="95" y="17" class="xs">2</text></g>
+          <text x="8" y="168" class="xs">the drop stays on the ground until the crew</text>
+          <text x="8" y="184" class="xs">spends wood; it vanishes after 5 minutes</text>
+        </svg></div>
+        <h3>A · Cap 40 / 24 / 12 <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Keeps scarcity at every obstacle and stops a crew from stripping a level early. Full drops wait on the ground with a red outline.</p>
+      </label>
+      <label class="opt"><input type="radio" name="P3" value="B" data-label="No cap">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="The strip shows wood 312; the truck's rack overflows with planks.">
+          <rect width="300" height="196" class="f-sky" opacity=".4"/>
+          <rect y="168" width="300" height="28" class="f-grass"/>
+          <g transform="translate(40 168) scale(.7)"><use href="#truckM"/>
+            <g class="f-wood" style="stroke:#8C5A35;stroke-width:2"><rect x="10" y="-112" width="116" height="10" rx="2"/><rect x="6" y="-124" width="124" height="10" rx="2"/><rect x="14" y="-136" width="110" height="10" rx="2"/><rect x="4" y="-148" width="128" height="10" rx="2"/><rect x="20" y="-160" width="100" height="10" rx="2"/></g></g>
+          <g transform="translate(10 14)"><rect width="118" height="24" rx="5" style="fill:#FFF8EC;stroke:#2B2D42;stroke-width:1.2"/>
+            <rect x="7" y="9" width="14" height="6" rx="1" class="f-wood"/><text x="25" y="17" class="xs" style="font-weight:700">312</text>
+            <rect x="54" y="7.5" width="9" height="9" rx="1.5" class="f-stone"/><text x="67" y="17" class="xs">96</text>
+            <rect x="86" y="9.5" width="13" height="5" rx="1" class="f-metal"/><text x="103" y="17" class="xs">20</text></g>
+          <text x="196" y="80" class="xs">chop the whole</text><text x="196" y="94" class="xs">level once,</text><text x="196" y="108" class="xs">build anything after</text>
+        </svg></div>
+        <h3>B · No cap <span class="mine">your pick</span></h3>
+        <p>No "full" state to explain. Crews can hoard, so the later obstacles lose their pressure (unless P2's weight punishes it).</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-P3" rows="1" placeholder="Note on P3 (optional)" aria-label="Note on P3"></textarea>
+  </article>
+
+  <!-- P4 -->
+  <article class="q" id="P4" data-title="Grid snapping for blocks (also D3)">
+    <div class="qhead"><span class="qid">P4</span><h3>Do we keep grid snapping at all?</h3>
+      <p>Also answers Architect D3. <b>Your direction (16 Nov):</b> no snapping for placing objects; what you carry is put down physically. With the shared stock, nobody carries blocks, so the only thing left to snap would be block patching from the stock tray.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="P4" value="A" data-label="No snapping: retire grid building; carried things are put down physically (G drops, Q throws)" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="The gap with only drawn shapes: a wooden deck on a drawn post and a drawn stone fill step at the right bank. On the left bank a player has just set a crate down by hand; it is a loose physics object, not on a grid.">
+          <rect width="300" height="196" class="f-sky" opacity=".5"/>
+          <path d="M0 96 H80 V196 H0Z M220 96 H300 V196 H220Z" class="f-terr"/>
+          <rect x="80" y="186" width="140" height="10" class="f-terr2"/>
+          <rect x="0" y="92" width="80" height="5" class="f-road"/><rect x="220" y="92" width="80" height="5" class="f-road"/>
+          <rect x="146" y="98" width="9" height="88" class="f-wood e-wood"/>
+          <path d="M80 93 Q150 86 220 93 L220 101 Q150 94 80 101 Z" class="f-wood e-wood"/>
+          <path d="M226 92 Q238 80 250 76 L262 76 L262 92 Z" class="f-stone e-stone"/>
+          <g transform="translate(22 92) scale(.45)"><use href="#fig" class="f-pink"/></g>
+          <rect x="40" y="78" width="18" height="14" rx="2" class="f-bark" transform="rotate(-8 49 85)"/>
+          <path d="M34 60 q8 4 10 14" class="ink thin" marker-end="url(#arr)"/>
+          <text x="8" y="24" class="xs">carried things: G sets down, Q throws;</text>
+          <text x="8" y="38" class="xs">they land as physics, no grid, no ghost</text>
+          <text x="186" y="40" class="xs">drawn posts and stone</text><text x="186" y="54" class="xs">fill do what blocks did</text>
+          <path d="M200 60 Q190 76 156 120" class="ink thin" marker-end="url(#arr)"/>
+        </svg></div>
+        <h3>A · No snapping anywhere in building <span class="chip rec">your direction</span><span class="mine">your pick</span></h3>
+        <p>One way to build: draw. One way to put things down: by hand, with physics. Phase 4's grid placement retires, and so does the planned lob-to-place (Phase 7b, topic 7). Loose objects are never supports: they only add load to what they rest on. The trunk is a separate question (Q8).</p>
+      </label>
+      <label class="opt"><input type="radio" name="P4" value="B" data-label="Keep grid blocks as quick patching from the stock">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="A drawn wooden deck rests on a pillar of three stone cubes placed on the grid. On the right bank, a green ghost cube shows a block being placed from the stock to patch a lip.">
+          <rect width="300" height="196" class="f-sky" opacity=".5"/>
+          <path d="M0 96 H80 V196 H0Z M220 96 H300 V196 H220Z" class="f-terr"/>
+          <rect x="80" y="186" width="140" height="10" class="f-terr2"/>
+          <rect x="0" y="92" width="80" height="5" class="f-road"/><rect x="220" y="92" width="80" height="5" class="f-road"/>
+          <g class="f-stone e-stone"><rect x="135" y="100" width="30" height="29" rx="2"/><rect x="135" y="129" width="30" height="29" rx="2"/><rect x="135" y="158" width="30" height="28" rx="2"/></g>
+          <path d="M141 112 l8 6 M152 140 l6 8 M143 168 l10 4" style="stroke:#6E7B8C;stroke-width:1.2"/>
+          <path d="M80 93 Q150 86 220 93 L220 101 Q150 94 80 101 Z" class="f-wood e-wood"/>
+          <rect x="226" y="70" width="22" height="22" rx="2" style="fill:rgba(91,227,125,.25);stroke:var(--ghostG);stroke-width:2;stroke-dasharray:4 3"/>
+          <text x="186" y="40" class="xs">a block from the stock,</text><text x="186" y="54" class="xs">snapped with a ghost</text>
+          <text x="8" y="24" class="xs">a drawn deck can rest on blocks;</text>
+          <text x="8" y="38" class="xs">blocks never go on a drawn shape</text>
+          <text x="8" y="80" class="xs">pillar of 3 cubes</text>
+          <path d="M70 84 Q118 92 132 120" class="ink thin" marker-end="url(#arr)"/>
+        </svg></div>
+        <h3>B · Keep grid blocks as patching <span class="mine">your pick</span></h3>
+        <p>My earlier recommendation. Pick a block from the stock tray and snap it on the grid for steps, pillars and lip fixes. Two build systems to learn, test and keep in sync with the solver.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-P4" rows="1" placeholder="Note on P4 (optional)" aria-label="Note on P4"></textarea>
+  </article>
+
+  <!-- P5 -->
+  <article class="q" id="P5" data-title="Collecting drops">
+    <div class="qhead"><span class="qid">P5</span><h3>How do you collect a drop?</h3>
+      <p>Breaking a tree, rock or wreck pops out drops as now. The host checks your distance to the drop itself.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="P5" value="A" data-label="Walk near it (1.5 m), it flies to you" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="A dashed 1.5 metre circle on the ground around the player; drops inside fly to them with +1 pops in 0.25 seconds; a drop outside the circle stays.">
+          <rect width="300" height="130" class="f-sky" opacity=".5"/>
+          <rect y="130" width="300" height="66" class="f-grass"/>
+          <ellipse cx="130" cy="150" rx="62" ry="16" style="fill:rgba(255,253,247,.25);stroke:#2B2D42;stroke-width:1.5;stroke-dasharray:5 4"/>
+          <g transform="translate(130 150) scale(.62)"><use href="#fig" class="f-pink"/></g>
+          <rect x="168" y="126" width="16" height="6" rx="1" class="f-wood e-wood" style="stroke-width:1" transform="rotate(-20 176 129)"/>
+          <rect x="84" y="116" width="10" height="10" rx="1.5" class="f-stone e-stone" style="stroke-width:1"/>
+          <path d="M166 128 q-10 -6 -18 -12 M96 120 q8 -6 18 -8" style="fill:none;stroke:#2B2D42;stroke-width:1.2;stroke-dasharray:2 3"/>
+          <text x="160" y="104" class="xs t-wood" style="font-weight:700">+1 wood</text>
+          <text x="64" y="98" class="xs" style="font-weight:700">+2 stone</text>
+          <rect x="246" y="158" width="16" height="6" rx="1" class="f-wood e-wood" style="stroke-width:1"/>
+          <text x="226" y="186" class="xs">outside: stays</text>
+          <text x="96" y="186" class="xs">1.5 m</text>
+          <text x="8" y="22" class="lbl-s">within 1.5 m it flies to you in 0.25 s</text>
+        </svg></div>
+        <h3>A · Walk near it <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>No button. You keep swinging and walking, and the pops tell you what you got. It also works while riding past.</p>
+      </label>
+      <label class="opt"><input type="radio" name="P5" value="B" data-label="Look at it and press E">
+        <div class="sheet"><svg viewBox="0 0 300 196" role="img" aria-label="Each drop shows an E Collect prompt; the player looks at one.">
+          <rect width="300" height="130" class="f-sky" opacity=".5"/>
+          <rect y="130" width="300" height="66" class="f-grass"/>
+          <g transform="translate(110 150) scale(.62)"><use href="#fig" class="f-pink"/></g>
+          <rect x="168" y="148" width="16" height="6" rx="1" class="f-wood e-wood" style="stroke-width:1"/>
+          <rect x="212" y="146" width="10" height="10" rx="1.5" class="f-stone e-stone" style="stroke-width:1"/>
+          <rect x="248" y="150" width="16" height="6" rx="1" class="f-wood e-wood" style="stroke-width:1"/>
+          <g style="fill:#FFF8EC;stroke:#39E6FF;stroke-width:1.5"><rect x="152" y="118" width="48" height="20" rx="4"/></g>
+          <text x="158" y="132" class="xs">E Collect</text>
+          <g style="fill:#FFF8EC;stroke:#2B2D42;stroke-width:1;opacity:.6"><rect x="200" y="120" width="34" height="16" rx="4"/><rect x="238" y="124" width="34" height="16" rx="4"/></g>
+          <text x="206" y="132" class="xs" style="opacity:.6">E</text><text x="244" y="136" class="xs" style="opacity:.6">E</text>
+          <path d="M124 96 L166 134" style="stroke:#39E6FF;stroke-width:1.5;stroke-dasharray:3 4"/>
+          <text x="8" y="22" class="lbl-s">aim at each drop and press E</text>
+          <text x="8" y="186" class="xs">one press per drop</text>
+        </svg></div>
+        <h3>B · Press E on each <span class="mine">your pick</span></h3>
+        <p>Deliberate, and it never picks up something you didn't want. Slower, and E already does doors, items and the jack.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-P5" rows="1" placeholder="Note on P5 (optional)" aria-label="Note on P5"></textarea>
+  </article>
+
+  <!-- P6 -->
+  <article class="q" id="P6" data-title="Pillar 3 wording">
+    <div class="qhead"><span class="qid">P6</span><h3>Rewrite pillar 3 in the design doc?</h3>
+      <p>Pillar 3 says materials are carried. With a shared stock, that stops being true.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="P6" value="A" data-label="Rewrite it" data-rec checked>
+        <div class="sheet txt" role="img" aria-label="The old pillar 3 text struck through, with the new text below.">
+          <span class="k">Pillar 3, today</span>
+          <s>Physical, not abstract. Blocks, fuel cans and cargo are carried in your hands and stacked in the trunk. The world is the UI.</s>
+          <span class="k">Pillar 3, rewritten</span>
+          <span><b>Physical where it counts.</b> Cargo, fuel cans and the truck are physical: carried, stacked, thrown and broken. Materials are a quick shared stock you can see on the truck's rack. The world is still the UI.</span>
+        </div>
+        <h3>A · Rewrite it <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>The pitch line changes too: "break the world into materials and draw the bridges, ramps and fills the truck needs".</p>
+      </label>
+      <label class="opt"><input type="radio" name="P6" value="B" data-label="Keep the current wording">
+        <div class="sheet txt" role="img" aria-label="The current pillar 3 text, unchanged.">
+          <span class="k">Pillar 3, unchanged</span>
+          <span><b>Physical, not abstract.</b> Blocks, fuel cans and cargo are carried in your hands and stacked in the trunk. The world is the UI.</span>
+          <span class="k">Note</span>
+          <span style="color:#8A8FA6">Only consistent if P1 is "no".</span>
+        </div>
+        <h3>B · Keep it <span class="mine">your pick</span></h3>
+        <p>Pick this if you keep hauling materials (P1 B).</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-P6" rows="1" placeholder="Note on P6 (optional)" aria-label="Note on P6"></textarea>
+  </article>
+</section>
+
+<!-- ================= THE ARCHITECT ================= -->
+<section class="group" aria-labelledby="g3">
+  <div class="head">
+    <span class="eyebrow">Group 3 · the Architect (Architect_Concept.md)</span>
+    <h2 id="g3">The drawing tool itself</h2>
+    <p class="lede" style="font-size:1rem">D1 (instant), D1b (exact shapes) and D10 (shared stock) are decided. D3 is the same question as P4 above.</p>
+  </div>
+
+  <!-- D2 -->
+  <article class="q" id="D2" data-title="Diegetic UI">
+    <div class="qhead"><span class="qid">D2</span><h3>Which diegetic UI do you draw on?</h3>
+      <p>Correction to the concept: tool slot 4 is already taken by duct tape (topic 5, decided 15 Nov), so the clipboard would be <b>slot 5</b>. While it's raised, 1/2/3 pick the material; press 5 again to lower it.</p></div>
+    <div class="opts n4">
+      <label class="opt"><input type="radio" name="D2" value="A" data-label="Clipboard (tool slot 5)" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 240 160" role="img" aria-label="Clipboard held in two hands.">
+          <rect width="240" height="160" class="f-sky" opacity=".5"/>
+          <rect x="60" y="20" width="120" height="140" rx="10" class="f-bark"/><rect x="72" y="34" width="96" height="120" class="f-paper"/>
+          <rect x="72" y="34" width="96" height="120" fill="url(#gridS)"/>
+          <rect x="100" y="12" width="40" height="16" rx="5" class="f-chrome" style="stroke:var(--sk-ink);stroke-width:1.5"/>
+          <path d="M76 100 H104 V136 H138 V100 H164" style="fill:none;stroke:var(--terr);stroke-width:2"/>
+          <path d="M104 100 Q121 88 138 100 L138 104 Q121 92 104 104 Z" class="f-wood e-wood" style="stroke-width:1"/>
+          <ellipse cx="56" cy="140" rx="16" ry="22" class="f-peach"/><ellipse cx="184" cy="140" rx="16" ry="22" class="f-peach"/>
+        </svg></div>
+        <h3>Clipboard <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Held paper in slot 5. Portable; covers the view while raised, so you walk at half speed.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D2" value="B" data-label="Survey tripod">
+        <div class="sheet"><svg viewBox="0 0 240 160" role="img" aria-label="A surveyor's tripod with a small screen, set down facing the gap.">
+          <rect width="240" height="160" class="f-sky" opacity=".5"/>
+          <path d="M0 110 H120 V160 H0Z M190 110 H240 V160 H190Z" class="f-terr"/>
+          <path d="M70 110 L84 60 L98 110 M84 60 L84 110" class="ink"/>
+          <rect x="64" y="34" width="44" height="30" rx="4" class="f-mustard e-truck"/>
+          <rect x="70" y="40" width="32" height="18" class="f-paper"/>
+          <path d="M72 52 Q86 42 100 52" style="fill:none;stroke:#C47F23;stroke-width:1.5"/>
+          <path d="M108 48 L190 96" style="stroke:#8A8FA6;stroke-width:1.5;stroke-dasharray:3 5;fill:none"/>
+        </svg></div>
+        <h3>Survey tripod <span class="mine">your pick</span></h3>
+        <p>Set it down facing the gap and draw on its screen. One more thing to carry and place.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D2" value="C" data-label="Drafting table on the truck">
+        <div class="sheet"><svg viewBox="0 0 240 160" role="img" aria-label="A drafting table standing in the truck bed.">
+          <rect width="240" height="160" class="f-sky" opacity=".5"/>
+          <rect x="20" y="92" width="130" height="36" rx="5" class="f-mustard e-truck"/>
+          <rect x="146" y="60" width="60" height="68" rx="9" class="f-mustard e-truck"/>
+          <rect x="20" y="110" width="186" height="5" class="f-teal"/>
+          <circle cx="50" cy="132" r="14" class="f-rubber"/><circle cx="176" cy="132" r="14" class="f-rubber"/>
+          <path d="M60 92 V66 M100 92 V66" class="ink"/>
+          <path d="M44 66 L116 56 L120 70 L48 80 Z" class="f-paper" style="stroke:var(--sk-ink);stroke-width:1.5"/>
+        </svg></div>
+        <h3>Drafting table <span class="mine">your pick</span></h3>
+        <p>A table in the truck bed. Strong theme, but it ties the architect to the truck.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D2" value="D" data-label="Chalk line in the world">
+        <div class="sheet"><svg viewBox="0 0 240 160" role="img" aria-label="Two pegs on the ground with a chalk line snapped between them across a gap.">
+          <rect width="240" height="160" class="f-sky" opacity=".5"/>
+          <path d="M0 100 H90 V160 H0Z M160 100 H240 V160 H160Z" class="f-terr"/>
+          <path d="M70 100 V82 M176 100 V82" class="ink" style="stroke-width:4"/>
+          <path d="M70 86 L176 86" style="stroke:#3FA9F5;stroke-width:3;stroke-dasharray:2 3"/>
+          <text x="96" y="70" class="lbl-s">snap!</text>
+        </svg></div>
+        <h3>Chalk line <span class="mine">your pick</span></h3>
+        <p>Pegs and a line in the world. No UI, but no curves and hard to aim.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-D2" rows="1" placeholder="Note on D2 (optional)" aria-label="Note on D2"></textarea>
+  </article>
+
+  <!-- D4 -->
+  <article class="q" id="D4" data-title="Stamping when the stock is short">
+    <div class="qhead"><span class="qid">D4</span><h3>What happens if you stamp with too little stock?</h3>
+      <p>This drawing needs 22 wood and the crew has 16.</p></div>
+    <div class="opts n2">
+      <label class="opt"><input type="radio" name="D4" value="A" data-label="Build what's paid for; the ghost keeps building" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 180" role="img" aria-label="The deck has unrolled from the near bank as far as 16 wood pays; the rest is a blue ghost with white grid lines and a tag reading short 6 wood. A harvester's +3 wood pop makes it grow.">
+          <g transform="translate(0 34)">
+            <use href="#gapW"/>
+            <path d="M80 52 Q150 36 220 52 L220 64 Q150 48 80 64 Z" style="fill:url(#bpgrid);stroke:#4D7CFE;stroke-width:1.6;stroke-dasharray:6 3"/>
+            <clipPath id="d4c"><rect x="0" y="0" width="182" height="95"/></clipPath>
+            <path d="M80 52 Q150 36 220 52 L220 64 Q150 48 80 64 Z" class="f-wood e-wood" style="stroke-width:1" clip-path="url(#d4c)"/>
+            <use href="#truckS" transform="translate(2 57)"/>
+          </g>
+          <g transform="translate(190 8) rotate(3)"><rect width="100" height="26" rx="4" class="f-paper" style="stroke:var(--red);stroke-width:1.4"/><text x="8" y="18" class="lbl-s t-red">short: 6 wood</text></g>
+          <text x="8" y="22" class="xs">16 of 22 m built straight away</text>
+          <text x="8" y="152" class="lbl-s">the ghost keeps building as</text>
+          <text x="8" y="170" class="lbl-s">anyone collects wood</text>
+          <text x="214" y="158" class="lbl-s t-wood" style="font-weight:700">+3 wood →</text>
+        </svg></div>
+        <h3>A · Build what's paid; ghost continues <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>A stamped shape is a standing order. Harvesters see their wood land in the bridge from across the map. New material goes to the oldest unfinished ghost first.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D4" value="B" data-label="You can't stamp until the stock covers it">
+        <div class="sheet"><svg viewBox="0 0 300 180" role="img" aria-label="The clipboard shows the drawing in pencil with the APPROVED stamp greyed out and a red note: need 6 more wood to stamp. The gap in the world is still empty.">
+          <g transform="translate(14 16) scale(.74)"><use href="#board"/>
+            <path d="M60 90 Q100 76 140 90 L140 95 Q100 81 60 95 Z" class="f-wood" style="opacity:.55"/>
+            <g transform="translate(150 140) rotate(-8)"><circle r="22" style="fill:none;stroke:#8A8FA6;stroke-width:2.5"/><text x="0" y="5" text-anchor="middle" class="xs t-soft">APPROVED</text></g>
+          </g>
+          <g transform="translate(170 50) rotate(2)"><rect width="122" height="46" rx="4" class="f-paper" style="stroke:var(--red);stroke-width:1.4"/><text x="8" y="19" class="lbl-s t-red">need 6 more wood</text><text x="8" y="37" class="lbl-s t-red">to stamp</text></g>
+          <text x="170" y="130" class="xs">the gap stays empty</text>
+          <text x="170" y="146" class="xs">until all 22 are in</text>
+        </svg></div>
+        <h3>B · Can't stamp until it's paid <span class="mine">your pick</span></h3>
+        <p>Simpler: no ghosts and no standing orders. The architect waits, and harvesters don't see progress until the end.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-D4" rows="1" placeholder="Note on D4 (optional)" aria-label="Note on D4"></textarea>
+  </article>
+
+  <!-- D5 -->
+  <article class="q" id="D5" data-title="Testing before stamping">
+    <div class="qhead"><span class="qid">D5</span><h3>Can you test a drawing before you stamp it?</h3>
+      <p>A TEST stamp would check each 0.5 m segment against the truck as it's loaded right now. A 7 m wooden span with no post, shown three ways.</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="D5" value="A" data-label="TEST stamp, green or red per segment" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 176" role="img" aria-label="The sheet after a TEST stamp: the deck's segments are green near the banks and red in the middle.">
+          <rect width="300" height="176" class="f-paper"/><rect width="300" height="176" fill="url(#gridS)" opacity=".7"/>
+          <path d="M14 100 H70 V160 H230 V100 H286" style="fill:none;stroke:#B9754A;stroke-width:2"/>
+          <g><rect x="70" y="95" width="20" height="7" style="fill:var(--ok)"/><rect x="90" y="95" width="20" height="7" style="fill:var(--ok)"/><rect x="110" y="95" width="20" height="7" style="fill:var(--bad)"/><rect x="130" y="95" width="20" height="7" style="fill:var(--bad)"/><rect x="150" y="95" width="20" height="7" style="fill:var(--bad)"/><rect x="170" y="95" width="20" height="7" style="fill:var(--bad)"/><rect x="190" y="95" width="20" height="7" style="fill:var(--ok)"/><rect x="210" y="95" width="20" height="7" style="fill:var(--ok)"/></g>
+          <path d="M90 95 v7 M110 95 v7 M130 95 v7 M150 95 v7 M170 95 v7 M190 95 v7 M210 95 v7" style="stroke:#FFFDF7;stroke-width:1.2"/>
+          <g transform="translate(230 40) rotate(4)"><rect x="-30" y="-15" width="60" height="30" rx="4" style="fill:none;stroke:#2B2D42;stroke-width:2"/><text x="0" y="6" text-anchor="middle" class="lbl-s" style="letter-spacing:.08em">TEST</text></g>
+          <text x="14" y="30" class="lbl-s">holds or doesn't,</text><text x="14" y="48" class="lbl-s">per segment</text>
+          <text x="14" y="70" class="xs t-soft">for the truck as loaded now</text>
+        </svg></div>
+        <h3>A · TEST: green or red only <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Shows where it would break, not by how much. Free to use; it ignores what loads might change before the crossing.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D5" value="B" data-label="No test; find out on the crossing">
+        <div class="sheet"><svg viewBox="0 0 300 176" role="img" aria-label="The sheet with only the APPROVED stamp; the deck is plain wood with no stress colours.">
+          <rect width="300" height="176" class="f-paper"/><rect width="300" height="176" fill="url(#gridS)" opacity=".7"/>
+          <path d="M14 100 H70 V160 H230 V100 H286" style="fill:none;stroke:#B9754A;stroke-width:2"/>
+          <rect x="70" y="95" width="160" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <g transform="translate(240 44) rotate(-8)"><circle r="26" style="fill:rgba(230,59,46,.06);stroke:var(--red);stroke-width:2.5"/><text x="0" y="5" text-anchor="middle" class="xs t-red" style="letter-spacing:.06em">APPROVED</text></g>
+          <text x="14" y="30" class="lbl-s">stamp and hope</text>
+          <text x="14" y="140" class="xs t-soft">the truck finds out</text>
+        </svg></div>
+        <h3>B · No test <span class="mine">your pick</span></h3>
+        <p>The most tension, and the most broken bridges while players learn the materials.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D5" value="C" data-label="TEST stamp with full percentages">
+        <div class="sheet"><svg viewBox="0 0 300 176" role="img" aria-label="The sheet after a TEST stamp showing a percentage over each pair of segments: 48, 81, 112, 112, 81 and 48 percent.">
+          <rect width="300" height="176" class="f-paper"/><rect width="300" height="176" fill="url(#gridS)" opacity=".7"/>
+          <path d="M14 100 H70 V160 H230 V100 H286" style="fill:none;stroke:#B9754A;stroke-width:2"/>
+          <rect x="70" y="95" width="160" height="7" class="f-wood e-wood" style="stroke-width:1"/>
+          <g class="xs" text-anchor="middle"><text x="80" y="88">48%</text><text x="110" y="78">81%</text><text x="140" y="88" class="t-red">112%</text><text x="170" y="78" class="t-red">112%</text><text x="200" y="88">81%</text><text x="222" y="78">48%</text></g>
+          <g transform="translate(240 36) rotate(4)"><rect x="-30" y="-15" width="60" height="30" rx="4" style="fill:none;stroke:#2B2D42;stroke-width:2"/><text x="0" y="6" text-anchor="middle" class="lbl-s" style="letter-spacing:.08em">TEST</text></g>
+          <text x="14" y="30" class="lbl-s">exact numbers</text>
+          <text x="14" y="140" class="xs t-soft">tune until everything is under 100%</text>
+        </svg></div>
+        <h3>C · TEST with % numbers <span class="mine">your pick</span></h3>
+        <p>Precise, like the F5 debug view. It turns drawing into tuning numbers, and the crossing loses its surprise.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-D5" rows="1" placeholder="Note on D5 (optional)" aria-label="Note on D5"></textarea>
+  </article>
+
+  <!-- D6 -->
+  <article class="q" id="D6" data-title="When it comes in">
+    <div class="qhead"><span class="qid">D6</span><h3>When does the Architect come in?</h3>
+      <p>Phase 7 is the cow, the tip timer and the slice level; its playtest watches what non-drivers do (brainstorm topic 10).</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="D6" value="A" data-label="After the Phase 7 playtest" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 130" role="img" aria-label="Timeline: Phase 7, then the playtest, then the Architect feel prototype.">
+          <g style="stroke:#2B2D42;stroke-width:1.4"><rect x="6" y="40" width="84" height="50" rx="6" class="f-paper"/><rect x="108" y="40" width="84" height="50" rx="6" class="f-paper"/><rect x="210" y="40" width="84" height="50" rx="6" style="fill:rgba(77,124,254,.14);stroke:var(--bp);stroke-width:2.2"/></g>
+          <path d="M92 65 H104 M194 65 H206" class="ink thin" marker-end="url(#arr)"/>
+          <text x="48" y="61" class="xs" text-anchor="middle">Phase 7</text><text x="48" y="77" class="xs t-soft" text-anchor="middle">cow + slice</text>
+          <text x="150" y="61" class="xs" text-anchor="middle">playtest</text><text x="150" y="77" class="xs t-soft" text-anchor="middle">watch non-drivers</text>
+          <text x="252" y="61" class="xs t-bp" text-anchor="middle">Architect</text><text x="252" y="77" class="xs t-bp" text-anchor="middle">feel prototype</text>
+          <text x="6" y="24" class="lbl-s">learn first, then pivot</text>
+          <text x="6" y="116" class="xs t-soft">the playtest tells us if non-drivers need a job</text>
+        </svg></div>
+        <h3>A · After the Phase 7 playtest <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>The playtest shows whether non-drivers are bored, which is the problem the Architect solves. Hauling is still the build system during Phase 7.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D6" value="B" data-label="Now, before Phase 7">
+        <div class="sheet"><svg viewBox="0 0 300 130" role="img" aria-label="Timeline: the Architect feel prototype first, then Phase 7, then the playtest.">
+          <g style="stroke:#2B2D42;stroke-width:1.4"><rect x="6" y="40" width="84" height="50" rx="6" style="fill:rgba(77,124,254,.14);stroke:var(--bp);stroke-width:2.2"/><rect x="108" y="40" width="84" height="50" rx="6" class="f-paper"/><rect x="210" y="40" width="84" height="50" rx="6" class="f-paper"/></g>
+          <path d="M92 65 H104 M194 65 H206" class="ink thin" marker-end="url(#arr)"/>
+          <text x="48" y="61" class="xs t-bp" text-anchor="middle">Architect</text><text x="48" y="77" class="xs t-bp" text-anchor="middle">feel prototype</text>
+          <text x="150" y="61" class="xs" text-anchor="middle">Phase 7</text><text x="150" y="77" class="xs t-soft" text-anchor="middle">cow + slice</text>
+          <text x="252" y="61" class="xs" text-anchor="middle">playtest</text><text x="252" y="77" class="xs t-soft" text-anchor="middle">with drawing</text>
+          <text x="6" y="24" class="lbl-s">prototype first</text>
+          <text x="6" y="116" class="xs t-soft">the slice may get built around hauling, then redone</text>
+        </svg></div>
+        <h3>B · Now, before Phase 7 <span class="mine">your pick</span></h3>
+        <p>The feel prototype is small (S) and answers "is drawing fun?" early. Phase 7's level work may need a second pass once the pivot lands.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D6" value="C" data-label="Later, as a bought upgrade">
+        <div class="sheet"><svg viewBox="0 0 300 130" role="img" aria-label="Timeline: Phase 7, then the hub and upgrades, then the Architect as a clipboard bought with money.">
+          <g style="stroke:#2B2D42;stroke-width:1.4"><rect x="6" y="40" width="84" height="50" rx="6" class="f-paper"/><rect x="108" y="40" width="84" height="50" rx="6" class="f-paper"/><rect x="210" y="40" width="84" height="50" rx="6" style="fill:rgba(77,124,254,.14);stroke:var(--bp);stroke-width:2.2"/></g>
+          <path d="M92 65 H104 M194 65 H206" class="ink thin" marker-end="url(#arr)"/>
+          <text x="48" y="61" class="xs" text-anchor="middle">Phase 7</text><text x="48" y="77" class="xs t-soft" text-anchor="middle">cow + slice</text>
+          <text x="150" y="61" class="xs" text-anchor="middle">hub</text><text x="150" y="77" class="xs t-soft" text-anchor="middle">+ upgrades</text>
+          <text x="252" y="61" class="xs t-bp" text-anchor="middle">Clipboard</text><text x="252" y="77" class="xs t-bp" text-anchor="middle">upgrade, $</text>
+          <text x="6" y="24" class="lbl-s">blocks first, drawing unlocked</text>
+          <text x="6" y="116" class="xs t-soft">two build systems for good; the pivot doesn't happen</text>
+        </svg></div>
+        <h3>C · Later, as an upgrade <span class="mine">your pick</span></h3>
+        <p>Hauling stays the base game and drawing is a late luxury. It doesn't fit the shared-stock pivot, which replaces hauling.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-D6" rows="1" placeholder="Note on D6 (optional)" aria-label="Note on D6"></textarea>
+  </article>
+
+  <!-- D7 -->
+  <article class="q" id="D7" data-title="Who is the architect">
+    <div class="qhead"><span class="qid">D7</span><h3>Who gets to be the architect?</h3>
+      <p>A zone holds up to 3 shapes. If everyone has a clipboard, two people can draw in the same zone at once; each sees the other's grey preview.</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="D7" value="A" data-label="Everyone has a clipboard on their belt" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 170" role="img" aria-label="Two players, pink and purple, both raise clipboards at the same zone; one grey preview each.">
+          <g transform="translate(0 40)"><use href="#gapW"/>
+            <path d="M80 52 Q120 44 150 50 L150 60 Q120 54 80 62 Z" style="fill:url(#hatchG);stroke:#8A8FA6;stroke-width:1.6;stroke-dasharray:4 3"/>
+            <rect x="196" y="56" width="22" height="32" style="fill:url(#hatchG);stroke:#8A8FA6;stroke-width:1.6;stroke-dasharray:4 3"/>
+            <g transform="translate(40 57) scale(.4)"><use href="#fig" class="f-pink"/><use href="#figClip"/></g>
+            <g transform="translate(256 57) scale(.4)"><use href="#fig" class="f-purple"/><use href="#figClip"/></g>
+          </g>
+          <text x="8" y="22" class="lbl-s">anyone, any time; two can draw</text>
+          <text x="8" y="160" class="xs t-soft">slot 5 on every tool belt</text>
+        </svg></div>
+        <h3>A · Everyone has one <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>A soft role: whoever raises it is the architect. Nobody waits, and solo just works.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D7" value="B" data-label="One clipboard per crew, handed around">
+        <div class="sheet"><svg viewBox="0 0 300 170" role="img" aria-label="Two players hand one clipboard between them with E.">
+          <rect width="300" height="170" class="f-sky" opacity=".5"/><rect y="130" width="300" height="40" class="f-grass"/>
+          <g transform="translate(96 130) scale(.6)"><use href="#fig" class="f-pink"/></g>
+          <g transform="translate(204 130) scale(.6)"><use href="#fig" class="f-purple"/></g>
+          <g transform="translate(140 84) rotate(-6)"><rect width="22" height="28" rx="3" class="f-bark"/><rect x="3" y="4" width="16" height="21" class="f-paper"/></g>
+          <path d="M120 74 Q150 56 180 74" class="ink thin" marker-end="url(#arr)"/>
+          <text x="134" y="50" class="lbl-s">E hand over</text>
+          <text x="8" y="22" class="lbl-s">one architect at a time</text>
+          <text x="8" y="160" class="xs t-soft">like the jack: one item, passed on</text>
+        </svg></div>
+        <h3>B · One per crew <span class="mine">your pick</span></h3>
+        <p>A clear "architect" at any moment, and a reason to talk. People queue for it, and it can be dropped or lost.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D7" value="C" data-label="A fixed Driver + Architect mode for 2 players">
+        <div class="sheet"><svg viewBox="0 0 300 170" role="img" aria-label="A menu card: Mode, Driver plus Architect, with roles locked for the run.">
+          <g transform="translate(40 28)"><rect width="220" height="116" rx="8" class="f-paper" style="stroke:#2B2D42;stroke-width:1.5"/>
+            <text x="14" y="26" class="xs t-soft" style="letter-spacing:.1em">MODE</text>
+            <text x="14" y="50" class="lbl">Driver + Architect</text>
+            <circle cx="24" cy="76" r="7" class="f-blue"/><text x="38" y="81" class="xs">P1 drives only</text>
+            <circle cx="24" cy="98" r="7" class="f-pink"/><text x="38" y="103" class="xs">P2 draws only</text>
+            <rect x="176" y="70" width="24" height="20" rx="3" class="f-rubber"/><path d="M181 70 v-6 a7 7 0 0 1 14 0 v6" style="fill:none;stroke:#2B2D42;stroke-width:2.5"/></g>
+          <text x="8" y="22" class="lbl-s">roles fixed when the run starts</text>
+        </svg></div>
+        <h3>C · A fixed 2-player mode <span class="mine">your pick</span></h3>
+        <p>An extra mode on top of A or B, Keep-Talking style: one sees the plan, the other the road. Could come later.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-D7" rows="1" placeholder="Note on D7 (optional)" aria-label="Note on D7"></textarea>
+  </article>
+
+  <!-- D8 -->
+  <article class="q" id="D8" data-title="What broken pieces give back">
+    <div class="qhead"><span class="qid">D8</span><h3>What does a broken piece give back?</h3>
+      <p>A snapped piece falls and lies on the ground for 10 s. This piece used 11 wood.</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="D8" value="A" data-label="Drops worth half, rounded down" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 150" role="img" aria-label="The fallen piece on the gap floor breaks into a few plank drops worth 5 wood.">
+          <rect width="300" height="150" class="f-sky" opacity=".5"/>
+          <path d="M0 60 H60 V150 H0Z M240 60 H300 V150 H240Z" class="f-terr"/><rect x="60" y="130" width="180" height="20" class="f-terr2"/>
+          <g class="f-wood e-wood" style="stroke-width:1"><rect x="96" y="120" width="18" height="7" rx="1" transform="rotate(-12 105 123)"/><rect x="130" y="122" width="18" height="7" rx="1" transform="rotate(8 139 125)"/><rect x="162" y="120" width="18" height="7" rx="1" transform="rotate(-6 171 123)"/></g>
+          <text x="116" y="96" class="lbl t-wood" style="font-weight:700">+5 wood</text>
+          <text x="8" y="24" class="lbl-s">half back, to collect</text>
+        </svg></div>
+        <h3>A · Half <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>Failure costs something, but not everything. The drops land where it fell, so someone climbs down to get them.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D8" value="B" data-label="Nothing">
+        <div class="sheet"><svg viewBox="0 0 300 150" role="img" aria-label="The fallen piece turns into a puff of dust and leaves nothing.">
+          <rect width="300" height="150" class="f-sky" opacity=".5"/>
+          <path d="M0 60 H60 V150 H0Z M240 60 H300 V150 H240Z" class="f-terr"/><rect x="60" y="130" width="180" height="20" class="f-terr2"/>
+          <g style="fill:#F2EEE6;stroke:#8A8FA6;stroke-width:1.2"><circle cx="128" cy="118" r="10"/><circle cx="146" cy="110" r="13"/><circle cx="166" cy="118" r="10"/></g>
+          <text x="128" y="84" class="lbl t-soft">poof</text>
+          <text x="8" y="24" class="lbl-s">gone</text>
+        </svg></div>
+        <h3>B · Nothing <span class="mine">your pick</span></h3>
+        <p>Harsh: a bad bridge costs a whole tree. Players will over-build to be safe.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D8" value="C" data-label="Full refund">
+        <div class="sheet"><svg viewBox="0 0 300 150" role="img" aria-label="The fallen piece breaks into drops worth all 11 wood.">
+          <rect width="300" height="150" class="f-sky" opacity=".5"/>
+          <path d="M0 60 H60 V150 H0Z M240 60 H300 V150 H240Z" class="f-terr"/><rect x="60" y="130" width="180" height="20" class="f-terr2"/>
+          <g class="f-wood e-wood" style="stroke-width:1"><rect x="76" y="122" width="18" height="7" rx="1"/><rect x="98" y="116" width="18" height="7" rx="1" transform="rotate(-12 107 119)"/><rect x="122" y="122" width="18" height="7" rx="1"/><rect x="146" y="118" width="18" height="7" rx="1" transform="rotate(10 155 121)"/><rect x="170" y="122" width="18" height="7" rx="1"/><rect x="194" y="117" width="18" height="7" rx="1" transform="rotate(-8 203 120)"/></g>
+          <text x="110" y="96" class="lbl t-wood" style="font-weight:700">+11 wood</text>
+          <text x="8" y="24" class="lbl-s">all of it back</text>
+        </svg></div>
+        <h3>C · Full refund <span class="mine">your pick</span></h3>
+        <p>Failure only costs time. Easy to experiment, but a snap stops mattering much.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-D8" rows="1" placeholder="Note on D8 (optional)" aria-label="Note on D8"></textarea>
+  </article>
+
+  <!-- D9 -->
+  <article class="q" id="D9" data-title="Picking the material">
+    <div class="qhead"><span class="qid">D9</span><h3>How do you pick the material?</h3>
+      <p>You said coloured pencils need to be cleaner, "maybe directly the blocks". Holding a block is ruled out by the shared stock, since nobody carries materials.</p></div>
+    <div class="opts n3">
+      <label class="opt"><input type="radio" name="D9" value="A" data-label="Coloured pencils">
+        <div class="sheet"><svg viewBox="0 0 300 220" role="img" aria-label="Three coloured pencils in the clipboard's margin; the line is a plain orange pencil stroke.">
+          <rect x="20" y="14" width="260" height="200" rx="12" class="f-bark"/>
+          <rect x="48" y="30" width="218" height="168" class="f-paper"/>
+          <rect x="48" y="30" width="218" height="168" fill="url(#gridS)" opacity=".7"/>
+          <path d="M52 110 H110 V170 H204 V110 H262" style="fill:none;stroke:var(--terr);stroke-width:2.5"/>
+          <rect x="24" y="44" width="6" height="80" rx="2" class="f-wood"/><rect x="31" y="44" width="6" height="80" rx="2" class="f-stone"/><rect x="38" y="44" width="6" height="80" rx="2" class="f-metal"/>
+          <path d="M24 124 l3 8 l3 -8z M31 124 l3 8 l3 -8z M38 124 l3 8 l3 -8z" class="f-peach"/>
+          <path d="M110 110 C130 96 145 90 158 90 S190 100 204 110" style="fill:none;stroke:#C47F23;stroke-width:4;stroke-linecap:round" filter="url(#wob)"/>
+          <text x="120" y="66" class="lbl-s t-soft">is orange wood?</text>
+        </svg></div>
+        <h3>A · Coloured pencils <span class="mine">your pick</span></h3>
+        <p>Charming, but a colour code to learn, and nothing about a pencil says "stone".</p>
+      </label>
+      <label class="opt"><input type="radio" name="D9" value="B" data-label="Material swatches clipped to the board">
+        <div class="sheet"><svg viewBox="0 0 300 220" role="img" aria-label="A tiny plank, stone cube and steel beam clipped to the board's edge as swatches; the plank is selected and the line is drawn as a strip of planks.">
+          <rect x="20" y="14" width="260" height="200" rx="12" class="f-bark"/>
+          <rect x="34" y="30" width="200" height="168" class="f-paper"/>
+          <rect x="34" y="30" width="200" height="168" fill="url(#gridS)" opacity=".7"/>
+          <path d="M38 110 H90 V170 H184 V110 H232" style="fill:none;stroke:var(--terr);stroke-width:2.5"/>
+          <rect x="240" y="44" width="34" height="32" rx="5" class="f-paper" style="stroke:var(--bp);stroke-width:2.5"/>
+          <rect x="245" y="54" width="24" height="10" rx="2" class="f-wood e-wood" style="stroke-width:1.2"/><path d="M253 54 v10 M261 54 v10" style="stroke:#8C5A35;stroke-width:1"/>
+          <rect x="240" y="84" width="34" height="32" rx="5" class="f-paper" style="stroke:var(--sk-soft);stroke-width:1.2"/>
+          <rect x="248" y="91" width="18" height="18" rx="2" class="f-stone e-stone" style="stroke-width:1.2"/>
+          <rect x="240" y="124" width="34" height="32" rx="5" class="f-paper" style="stroke:var(--sk-soft);stroke-width:1.2"/>
+          <rect x="244" y="135" width="26" height="8" rx="1" class="f-metal"/><circle cx="250" cy="139" r="1.2" class="f-chrome"/><circle cx="257" cy="139" r="1.2" class="f-chrome"/><circle cx="264" cy="139" r="1.2" class="f-chrome"/>
+          <path d="M90 110 Q137 86 184 110 L184 116 Q137 92 90 116 Z" class="f-wood e-wood" style="stroke-width:1.2"/>
+          <path d="M90 113 Q137 89 184 113" style="fill:none;stroke:#8C5A35;stroke-width:6;stroke-dasharray:1.2 7;opacity:.6"/>
+        </svg></div>
+        <h3>B · Material swatches <span class="mine">your pick</span></h3>
+        <p>Tiny real samples on the board's edge. You see the material, but how much the crew has is a separate readout.</p>
+      </label>
+      <label class="opt"><input type="radio" name="D9" value="C" data-label="Stock tray along the bottom of the sheet" data-rec checked>
+        <div class="sheet"><svg viewBox="0 0 300 220" role="img" aria-label="A tray along the bottom of the sheet shows the crew's stock: wood, stone and metal with counts, metal at 0 greyed out. Wood is selected; the line is drawn as planks and turns blue where the wood runs out.">
+          <rect x="20" y="14" width="260" height="200" rx="12" class="f-bark"/>
+          <rect x="34" y="30" width="232" height="176" class="f-paper"/>
+          <rect x="34" y="30" width="232" height="124" fill="url(#gridS)" opacity=".7"/>
+          <path d="M38 96 H96 V148 H204 V96 H262" style="fill:none;stroke:var(--terr);stroke-width:2.5"/>
+          <path d="M96 96 Q150 72 204 96 L204 102 Q150 78 96 102 Z" style="fill:url(#bpgrid);stroke:#4D7CFE;stroke-width:1.4;stroke-dasharray:5 3"/>
+          <clipPath id="trayClip"><rect x="0" y="0" width="176" height="220"/></clipPath>
+          <g clip-path="url(#trayClip)">
+            <path d="M96 96 Q150 72 204 96 L204 102 Q150 78 96 102 Z" class="f-wood e-wood" style="stroke-width:1.2"/>
+            <path d="M96 99 Q150 75 204 99" style="fill:none;stroke:#8C5A35;stroke-width:6;stroke-dasharray:1.2 7;opacity:.6"/>
+          </g>
+          <rect x="34" y="156" width="232" height="50" style="fill:#F1E7D3"/>
+          <rect x="40" y="161" width="70" height="40" rx="5" class="f-paper" style="stroke:var(--bp);stroke-width:2.5"/>
+          <rect x="52" y="167" width="46" height="10" rx="2" class="f-wood e-wood" style="stroke-width:1"/><path d="M67 167 v10 M82 167 v10" style="stroke:#8C5A35;stroke-width:1"/>
+          <text x="75" y="196" class="lbl-s" text-anchor="middle" style="font-size:13px">wood 24</text>
+          <rect x="115" y="161" width="70" height="40" rx="5" class="f-paper" style="stroke:var(--sk-soft);stroke-width:1.2"/>
+          <rect x="142" y="165" width="16" height="15" rx="2" class="f-stone e-stone" style="stroke-width:1"/>
+          <text x="150" y="196" class="lbl-s" text-anchor="middle" style="font-size:13px">stone 18</text>
+          <rect x="190" y="161" width="70" height="40" rx="5" class="f-paper" style="stroke:var(--sk-soft);stroke-width:1.2;opacity:.45"/>
+          <rect x="207" y="168" width="36" height="7" rx="1" class="f-metal" style="opacity:.35"/>
+          <text x="225" y="196" class="lbl-s t-soft" text-anchor="middle" style="font-size:13px">metal 0</text>
+          <text x="42" y="48" class="lbl-s t-soft">1 · 2 · 3 pick while raised</text>
+          <path d="M178 76 Q196 60 214 62" class="ink thin" style="stroke:var(--bp)"/><text x="214" y="66" class="lbl-s t-bp">ran out</text>
+        </svg></div>
+        <h3>C · Stock tray <span class="chip rec">recommended</span><span class="mine">your pick</span></h3>
+        <p>The crew's stock as real pieces with counts. Click one or press 1/2/3, then draw. Counts drop as the line grows, so the tray is also the cost list.</p>
+      </label>
+    </div>
+    <textarea class="note-in" id="note-D9" rows="1" placeholder="Note on D9 (optional)" aria-label="Note on D9"></textarea>
+  </article>
+</section>
+
+<!-- ================= ANSWERS ================= -->
+<section class="group" id="answers" aria-labelledby="g4">
+  <div class="head">
+    <span class="eyebrow">Send them back</span>
+    <h2 id="g4">Your answers</h2>
+    <p>Submit your picks so the whole team sees them below. You can change a pick and submit again at any time; only your latest answers count.</p>
+  </div>
+  <div class="answers">
+    <p class="status" id="who">Connecting…</p>
+    <div class="btns">
+      <button type="button" id="submit">Submit my answers</button>
+      <button type="button" class="sec" id="copy">Copy as text</button>
+      <button type="button" class="sec" id="reset">Reset to the recommendations</button>
+      <span class="status" id="saveStatus" aria-live="polite"></span>
+    </div>
+    <details><summary class="status" style="cursor:pointer">Preview what you're sending</summary><pre id="out"></pre></details>
+  </div>
+</section>
+
+<section class="group" id="team" aria-labelledby="g5">
+  <div class="head">
+    <span class="eyebrow">Everyone's picks</span>
+    <h2 id="g5">Team answers</h2>
+    <p>One column per person who submitted. A highlighted letter differs from the recommendation, a * means that person left a note (hover it, or see the notes below), and the last column counts the picks for each option.</p>
+  </div>
+  <div class="answers">
+    <p class="status" id="teamStatus">Loading the team's answers…</p>
+    <div class="tbl" id="teamWrap" hidden><table id="teamTable"></table></div>
+    <div id="teamNotes" class="team-notes"></div>
+    <div class="btns">
+      <button type="button" id="csv" disabled>Download CSV</button>
+      <button type="button" class="sec" id="csvCopy" disabled>Copy CSV</button>
+      <span class="status" id="csvStatus" aria-live="polite"></span>
+    </div>
+  </div>
+</section>
+
+<footer>Roads Not Included · the Architect. The written spec is in <code>Docs/Design/Architect_Concept.md</code> and the pivot in <code>Docs/Design/Pivot_SharedStock.md</code>. Every colour is from the art bible's palette, plus the proposed Blueprint Blue <code>#4D7CFE</code>.</footer>
+</div>
+
+<script>
+(function(){
+  var KEY='rni-architect-decisions-v1';
+  var qs=[].slice.call(document.querySelectorAll('article.q'));
+  var $=function(id){return document.getElementById(id);};
+  var saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+  function apply(picks,notes){
+    qs.forEach(function(q){
+      var v=picks&&picks[q.id]; if(v){var r=q.querySelector('input[value="'+v+'"]'); if(r) r.checked=true;}
+      var n=$('note-'+q.id); if(n&&notes&&typeof notes[q.id]==='string') n.value=notes[q.id];
+    });
+  }
+  var lp={},ln={}; Object.keys(saved).forEach(function(k){if(saved[k]){lp[k]=saved[k].v;ln[k]=saved[k].n||'';}});
+  apply(lp,ln);
+  var toc=$('toc');
+  qs.forEach(function(q){var a=document.createElement('a');a.href='#'+q.id;a.textContent=q.id;a.title=q.dataset.title;a.id='toc-'+q.id;toc.appendChild(a);});
+  var navT=document.createElement('a');navT.href='#team';navT.textContent='Team answers';toc.appendChild(navT);
+
+  function read(){
+    return qs.map(function(q){
+      var c=q.querySelector('input:checked'), rec=q.querySelector('input[data-rec]'), n=$('note-'+q.id);
+      return {id:q.id,title:q.dataset.title,v:c?c.value:'',label:c?c.dataset.label:'',rec:rec?rec.value:'',note:n?n.value.trim():''};
+    });
+  }
+  function labelOf(qid,v){var q=$(qid); var r=q&&q.querySelector('input[value="'+v+'"]'); return r?r.dataset.label:'';}
+  function recOf(qid){var q=$(qid); var r=q&&q.querySelector('input[data-rec]'); return r?r.value:'';}
+  function body(){
+    var p={},n={}; read().forEach(function(r){p[r.id]=r.v; if(r.note) n[r.id]=r.note;});
+    return {picks:p,notes:n};
+  }
+  var lastSaved=null;
+  function render(){
+    var rows=read(), changed=rows.filter(function(r){return r.v!==r.rec;});
+    var lines=['Architect decisions (from the decision sheets):'];
+    lines.push(changed.length?('Changed from the recommendations: '+changed.map(function(r){return r.id;}).join(', ')+'.'):('All '+rows.length+' as recommended.'));
+    lines.push('');
+    rows.forEach(function(r){
+      lines.push(r.id+' '+r.title+': '+r.v+' · '+r.label+(r.v===r.rec?' (recommended)':' (changed; recommended was '+r.rec+')'));
+      if(r.note) lines.push('   note: '+r.note);
+    });
+    $('out').textContent=lines.join('\n');
+    rows.forEach(function(r){var a=$('toc-'+r.id); if(a) a.classList.toggle('changed', r.v!==r.rec || !!r.note);});
+    var store={}; rows.forEach(function(r){store[r.id]={v:r.v,n:r.note};});
+    try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}
+    if(lastSaved!==null){ $('saveStatus').textContent = JSON.stringify(body())===lastSaved ? 'Submitted. Your latest picks are in.' : 'You have changes that are not submitted yet.'; }
+  }
+  document.addEventListener('change',function(e){if(e.target.matches('.opt input'))render();});
+  document.addEventListener('input',function(e){if(e.target.matches('.note-in'))render();});
+  function copyText(t,st){
+    function fallback(){st.textContent='Copy was blocked here. Open the preview and select the text.';}
+    try{navigator.clipboard.writeText(t).then(function(){st.textContent='Copied.';},fallback);}catch(e){fallback();}
+  }
+  $('copy').addEventListener('click',function(){copyText($('out').textContent,$('saveStatus'));});
+  $('reset').addEventListener('click',function(){
+    qs.forEach(function(q){var r=q.querySelector('input[data-rec]'); if(r) r.checked=true; var n=$('note-'+q.id); if(n) n.value='';});
+    render();
+  });
+  render();
+
+  /* shared team answers (db) */
+  var db=null, user=null, me=null, team=[], csvText='';
+  $('submit').disabled=true;
+  function esc(s){s=String(s==null?'':s); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+  async function names(ids){
+    var out={}; ids.forEach(function(id,i){out[id]='Teammate '+(i+1);});
+    if(!user||!ids.length) return out;
+    var ps=await user.profiles(ids);
+    ids.forEach(function(id,i){var p=ps[id]; out[id]=(p&&p.name)||('Teammate '+(i+1)); if(p&&p.isMe) out[id]+=' (you)';});
+    return out;
+  }
+  async function renderTeam(){
+    var wrap=$('teamWrap'), tbl=$('teamTable'), notes=$('teamNotes');
+    if(!team.length){wrap.hidden=true; notes.textContent=''; $('teamStatus').textContent='No one has submitted yet. Be the first.'; $('csv').disabled=true; $('csvCopy').disabled=true; return;}
+    var ids=team.map(function(t){return t.id;});
+    var nm=await names(ids);
+    $('teamStatus').textContent=team.length+(team.length===1?' person has':' people have')+' submitted.';
+    tbl.textContent='';
+    var thead=document.createElement('thead'), hr=document.createElement('tr');
+    ['#','Decision','Rec.'].concat(ids.map(function(id){return nm[id];})).concat(['Count']).forEach(function(h){var th=document.createElement('th');th.textContent=h;hr.appendChild(th);});
+    thead.appendChild(hr); tbl.appendChild(thead);
+    var tb=document.createElement('tbody');
+    var csv=[['person','decision','title','pick','pick_label','recommended','note','submitted_at'].join(',')];
+    qs.forEach(function(q){
+      var tr=document.createElement('tr'), rec=recOf(q.id), counts={};
+      [q.id,q.dataset.title,rec].forEach(function(t,i){var td=document.createElement('td');td.textContent=t; if(i!==1) td.className='num'; tr.appendChild(td);});
+      team.forEach(function(t){
+        var v=(t.picks||{})[q.id]||''; var td=document.createElement('td'); td.textContent=v||'–'; td.className='num pick'+(v&&v!==rec?' diff':'');
+        var note=(t.notes||{})[q.id]; if(note){td.textContent+=' *'; td.title=note;}
+        tr.appendChild(td); if(v) counts[v]=(counts[v]||0)+1;
+        csv.push([nm[t.id].replace(/ \(you\)$/,''),q.id,q.dataset.title,v,labelOf(q.id,v),rec,note||'',t.submittedAt||''].map(esc).join(','));
+      });
+      var tdc=document.createElement('td'); tdc.className='num'; tdc.textContent=Object.keys(counts).sort().map(function(k){return k+' '+counts[k];}).join(' · ');
+      tr.appendChild(tdc); tb.appendChild(tr);
+    });
+    tbl.appendChild(tb); wrap.hidden=false;
+    notes.textContent='';
+    team.forEach(function(t){
+      var n=t.notes||{}; var keys=Object.keys(n).filter(function(k){return n[k];}); if(!keys.length) return;
+      var d=document.createElement('div'); d.className='why';
+      var b=document.createElement('b'); b.textContent=nm[t.id]+' · notes'; d.appendChild(b);
+      var ul=document.createElement('ul'); keys.forEach(function(k){var li=document.createElement('li'); li.textContent=k+': '+n[k]; ul.appendChild(li);}); d.appendChild(ul);
+      notes.appendChild(d);
+    });
+    csvText=csv.join('\n'); $('csv').disabled=false; $('csvCopy').disabled=false;
+  }
+  $('csvCopy').addEventListener('click',function(){copyText(csvText,$('csvStatus'));});
+  $('csv').addEventListener('click',async function(){
+    var st=$('csvStatus'), dl=window.claude&&claude.use?await claude.use('downloads'):null;
+    if(!dl){st.textContent='Downloads are not available here. Use Copy CSV.';return;}
+    try{await dl.save({filename:'architect-decisions-team.csv',data:csvText}); st.textContent='Saved.';}
+    catch(e){st.textContent=(e&&e.code==='declined')?'Download cancelled.':'Could not save the file here. Use Copy CSV.';}
+  });
+
+  async function start(){
+    if(!window.claude||!claude.use){$('who').textContent='Team answers work on the published page. Here, copy your answers as text and send them.'; $('teamStatus').textContent='Not available in this view.'; return;}
+    db=await claude.use('db'); user=await claude.use('user');
+    if(!db||!user){$('who').textContent='Team answers are not available in this view. Copy your answers as text and send them.'; $('teamStatus').textContent='Not available in this view.'; return;}
+    me=await user.me();
+    if(!me.id){$('who').textContent='Sign in to submit. You can still copy your answers as text.';}
+    else {
+      $('who').textContent='Answering as '+(me.name||'you')+'. Submitting shares your picks and notes with everyone who can open this page.';
+      $('submit').disabled=false;
+      try{
+        var snap=await db.doc('responses/'+me.id).get();
+        if(snap.exists){var d=snap.data(); apply(d.picks,d.notes); lastSaved=JSON.stringify({picks:d.picks||{},notes:d.notes||{}}); $('submit').textContent='Update my answers'; render();}
+      }catch(e){}
+    }
+    var timer=setTimeout(function(){$('teamStatus').textContent='The team answers cannot be reached yet. They will appear when the connection returns.';},10000);
+    db.collection('responses').onSnapshot(function(s){
+      if(!s.metadata.fromCache) clearTimeout(timer);
+      team=s.docs.filter(function(d){return d.exists;}).map(function(d){var x=d.data()||{};return {id:d.id,picks:x.picks,notes:x.notes,submittedAt:x.submittedAt};});
+      renderTeam();
+    },function(){clearTimeout(timer); $('teamStatus').textContent='The team answers stopped updating. Reload the page to try again.';});
+  }
+  var saving=false;
+  $('submit').addEventListener('click',async function(){
+    if(!db||!me||!me.id||saving) return;
+    saving=true; var st=$('saveStatus'); st.textContent='Submitting…';
+    var b=body(); b.submittedAt=new Date().toISOString();
+    try{
+      await db.doc('responses/'+me.id).set(b);
+      lastSaved=JSON.stringify({picks:b.picks,notes:b.notes}); $('submit').textContent='Update my answers'; st.textContent='Submitted. Your latest picks are in.';
+    }catch(e){
+      if(e&&e.code==='invalid_argument'){st.textContent='You can see the team answers but cannot submit. Ask the page owner for Contributor access, or copy your answers as text.'; $('submit').disabled=true;}
+      else if(e&&e.code==='unavailable'){st.textContent='Could not reach the server. Try again in a moment.';}
+      else st.textContent='Could not submit. Copy your answers as text instead.';
+    }
+    saving=false;
+  });
+  start();
+})();
+</script>
