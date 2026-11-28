@@ -21,30 +21,155 @@ const store = {
   setOutfit(o) { try { localStorage.setItem('dalga:outfit', JSON.stringify(o)); } catch {} },
 };
 
-// ---- the caption card in the scene's corner: one at a time, a few seconds each
-const cap = { el: $('sceneCap'), queue: [], timer: 0, showing: false };
+// ---- what the little radio says: a speech bubble beside it in the scene, one at a time.
+// It never covers the radio; long lines stay up longer; tap it to move on. Screen readers hear song changes and new items.
+const cap = { el: $('sceneCap'), queue: [], timer: 0, showing: false, restY: null };
 const CAP_ICON = { song: 'note', show: 'antenna', place: 'globe', unlock: 'star', story: 'star' };
 const CAP_LABEL = { song: 'capSong', show: 'capShow', place: 'capPlace', unlock: 'capUnlock', story: 'capStory' };
+const SPOKEN = new Set(['song', 'show', 'place', 'unlock']);   // stories would be too chatty read aloud
+const readTime = c => {
+  const n = (c.text + ' ' + (c.why || '')).length;
+  return Math.min(11000, Math.max(c.kind === 'song' || c.kind === 'show' || c.item ? 6000 : 4500, 3500 + n * 55));
+};
+/** Put the bubble beside the radio's head, inside the scene, never over the radio itself. */
+function placeCap() {
+  if (!cap.showing) return;
+  const el = cap.el, wrap = $('sceneWrap'), hb = scene.hero();
+  const W = wrap.clientWidth, Hh = wrap.clientHeight;
+  if (!hb || !canvas.offsetWidth) {   // mid-transition there's no radio to point at: keep the bubble where it is, try again shortly
+    if (!cap.placed) { el.classList.remove('tail-down'); el.classList.add('no-tail'); el.style.left = '12px'; el.style.top = '12px'; }
+    clearTimeout(cap.retry);
+    cap.retry = setTimeout(placeCap, 300);
+    return;
+  }
+  cap.placed = true;
+  const k = canvas.offsetWidth / hb.W;
+  cap.restY = Math.max(cap.restY ?? -1e9, hb.y);   // the radio hops on the beat: lean on where it rests
+  const right = canvas.offsetLeft + (hb.x + hb.w) * k, head = canvas.offsetTop + cap.restY * k;
+  const mid = canvas.offsetLeft + (hb.x + hb.w / 2) * k;
+  const left = Math.round(right + 16), room = W - left - 14;
+  el.classList.remove('no-tail', 'tail-down');
+  if (room < 230) {   // a narrow scene: above the radio, across the width, the tail pointing down at it
+    el.style.maxWidth = `${W - 30}px`;
+    el.style.left = '12px';
+    const h = el.offsetHeight, w = el.offsetWidth, top = Math.round(head - 8 * k - h - 14);
+    if (top >= 4) {
+      el.classList.add('tail-down');
+      el.style.top = `${top}px`;
+      el.style.setProperty('--tail-x', `${Math.round(Math.max(14, Math.min(w - 24, mid - 15)))}px`);
+      return;
+    }
+    if (room < 150) { el.classList.add('no-tail'); el.style.top = '10px'; return; }   // no room above or beside: across the top
+  }
+  el.style.maxWidth = `${Math.min(340, room)}px`;
+  el.style.left = `${left}px`;
+  const h = el.offsetHeight;
+  const top = Math.round(Math.max(10, Math.min(head - 26, Hh - h - 12)));
+  el.style.top = `${top}px`;
+  el.style.setProperty('--tail', `${Math.round(Math.max(8, Math.min(h - 22, head - top + 2)))}px`);
+}
+function speak(c, label) {
+  if (!display.speak || !SPOKEN.has(c.kind)) return;
+  const live = $('capLive');
+  live.textContent = '';
+  setTimeout(() => { live.textContent = `${label}: ${c.text}${c.why ? '. ' + t('capBecause', { word: c.why }) : ''}`; }, 60);
+}
 function showNext() {
   const next = cap.queue.shift();
   if (!next) { cap.showing = false; cap.el.classList.add('out'); setTimeout(() => { if (!cap.showing) cap.el.hidden = true; }, 300); return; }
   cap.showing = true;
-  $('capIcon').innerHTML = icon(CAP_ICON[next.kind] || 'note', 18);
-  $('capLabel').textContent = t(CAP_LABEL[next.kind]);
+  // a new item shows its picture: the radio wearing it
+  const item = next.item && ITEMS.find(i => i.id === next.item);
+  cap.el.classList.toggle('has-item', !!item);
+  if (item) { const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); previewItem(cv, item); $('capIcon').replaceChildren(cv); }
+  else $('capIcon').innerHTML = icon(CAP_ICON[next.kind] || 'note', 18);
+  const label = t(CAP_LABEL[next.kind]);
+  $('capLabel').textContent = label;
   $('capText').textContent = next.text;
   $('capWhy').textContent = next.why ? t('capBecause', { word: next.why }) : '';
   cap.el.hidden = false;
+  cap.restY = null;
+  cap.placed = false;
+  placeCap();
   requestAnimationFrame(() => cap.el.classList.remove('out'));
+  setTimeout(placeCap, 250);
+  setTimeout(placeCap, 700);
+  speak(next, label);
   clearTimeout(cap.timer);
-  cap.timer = setTimeout(showNext, next.kind === 'song' || next.kind === 'show' ? 6000 : next.kind === 'story' ? 5200 : 4200);
+  cap.timer = setTimeout(showNext, readTime({ ...next, item }));
 }
-function caption(kind, text, why = null) {
+function caption(kind, text, why = null, extra = null) {
   if (!text) return;
   if (kind !== 'unlock') cap.queue = cap.queue.filter(c => c.kind !== kind);
   cap.queue = cap.queue.slice(-3);
-  cap.queue.push({ kind, text, why });
+  cap.queue.push({ kind, text, why, item: kind === 'unlock' ? extra : null });
   if (!cap.showing) showNext();
 }
+cap.el.addEventListener('click', () => { clearTimeout(cap.timer); showNext(); });
+addEventListener('resize', () => placeCap());
+
+// ---- the Display menu (Aa): text, text size, motion, high contrast, captions read aloud. Kept in the browser.
+const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
+const display = (() => {
+  const base = { text: 'pixel', size: 'm', motion: null, contrast: false, speak: true };
+  try { return { ...base, ...JSON.parse(localStorage.getItem('dalga:display') || '{}') }; } catch { return base; }
+})();
+const motionNow = () => display.motion || (reducedMq.matches ? 'still' : 'full');
+const MOTION_HINT = { full: 'dispFullHint', calm: 'dispCalmHint', still: 'dispStillHint' };
+function renderDisplay() {
+  for (const seg of document.querySelectorAll('.disp-seg')) {
+    const key = seg.dataset.setting, val = key === 'motion' ? motionNow() : key === 'theme' ? document.documentElement.dataset.theme : display[key];
+    for (const btn of seg.querySelectorAll('button')) btn.setAttribute('aria-pressed', String(btn.dataset.value === val));
+  }
+  for (const box of document.querySelectorAll('.disp-switch input')) box.checked = !!display[box.dataset.setting];
+  $('motionHint').textContent = t(MOTION_HINT[motionNow()]);
+}
+function applyDisplay(save = true) {
+  const h = document.documentElement;
+  const set = (k, v) => { if (v) h.dataset[k] = v; else delete h.dataset[k]; };
+  set('text', display.text === 'readable' ? 'readable' : null);
+  set('size', display.size === 'l' || display.size === 'xl' ? display.size : null);
+  set('contrast', display.contrast ? 'high' : null);
+  set('motion', motionNow());
+  if (save) try { localStorage.setItem('dalga:display', JSON.stringify(display)); } catch {}
+  renderDisplay();
+  setTimeout(placeCap, 60);
+}
+for (const seg of document.querySelectorAll('.disp-seg')) {
+  seg.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-value]');
+    if (!btn) return;
+    if (seg.dataset.setting === 'theme') {   // the page's own theme switch does the work (and remembers it)
+      if (document.documentElement.dataset.theme !== btn.dataset.value) $('themeBtn').click();
+      renderDisplay();
+      return;
+    }
+    display[seg.dataset.setting] = btn.dataset.value;
+    applyDisplay();
+  });
+}
+for (const box of document.querySelectorAll('.disp-switch input')) box.addEventListener('change', () => { display[box.dataset.setting] = box.checked; applyDisplay(); });
+$('displayBtn').addEventListener('click', () => { renderDisplay(); $('displayDialog').showModal(); });
+reducedMq.addEventListener?.('change', () => applyDisplay(false));
+applyDisplay(false);
+
+// ---- next and previous say where they go (when the station playing is in the list on screen)
+function stationNames() {
+  const st = dalga.now().station;
+  const recs = [...document.querySelectorAll('#list .rec')];
+  const i = st ? recs.findIndex(el => el.dataset.id === st.id) : -1;
+  const name = el => el.querySelector('.rec-name')?.textContent.trim() || '';
+  const prev = i >= 0 && recs.length > 1 ? name(recs[(i - 1 + recs.length) % recs.length]) : '';
+  const next = i >= 0 && recs.length > 1 ? name(recs[(i + 1) % recs.length]) : '';
+  for (const [id, btn, text, key, fallback] of [['prevName', 'prevBtn', prev, 'pxPrev', 'prev'], ['nextName', 'nextBtn', next, 'pxNext', 'nextStation']]) {
+    if ($(id).textContent !== text) $(id).textContent = text;
+    const aria = text ? t(key, { name: text }) : t(fallback);
+    if ($(btn).getAttribute('aria-label') !== aria) $(btn).setAttribute('aria-label', aria);
+  }
+  $('prevBtn').closest('.transport').classList.toggle('named', !!(prev || next));
+}
+setInterval(stationNames, 1000);
+$('list').addEventListener('click', () => setTimeout(stationNames, 80));
 
 // ---- the notes counter and the wardrobe
 const wardrobe = $('wardrobe');
@@ -108,6 +233,7 @@ const words = {
   get onAir() { return t('pxOnAir'); },
   get live() { return t('pxLive'); },
   get goal() { return t('pxGoal'); },
+  get newTag() { return t('pxNewTag'); },
   unlocked: id => t('pxNew', { item: itemName(id) }),
   story: (key, vars) => t('story_' + key, vars),
   country(code) {
@@ -124,11 +250,12 @@ const scene = startScene({
   player: dalga.player,
   labelOf,
   store,
-  hooks: { caption, words, count: renderNotes },
+  hooks: { caption, words, count: renderNotes, revealing: on => $('sceneWrap').classList.toggle('revealing', on), motion: motionNow },
   describe: name => {
     canvas.title = t('sceneHint');
     return t('sceneLabel', { scene: t('scene_' + name) });
   },
 });
 renderNotes(store.get());
-document.getElementById('langBtn').addEventListener('click', () => { renderNotes(store.get()); });
+document.getElementById('langBtn').addEventListener('click', () => { renderNotes(store.get()); renderDisplay(); setTimeout(stationNames, 50); });
+stationNames();

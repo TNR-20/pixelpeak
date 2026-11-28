@@ -14,6 +14,7 @@ import { FPS, H, PAR, col, rng, bayer, noise, clamp, pick, rand, hash, Px, drawT
 import { LANDS } from './lands.js';
 import './lands2.js';
 import { STORIES } from './stories.js';
+import { makeReveal, drawReveal, skipReveal, outlineItem } from './reveal.js';
 import { EVENTS, EVENT_OK } from './events.js';
 import { recordGrid } from './sprites.js';
 
@@ -149,6 +150,7 @@ class Journey {
     this.vol = undefined; this.volFlash = 0; this.muted = false; this.mono = 0; this.shake = 0;
     this.fav = null; this.favStation = null; this.sleepUntil = null;
     this.walkers = []; this.story = null; this.nextStory = 18; this.lastStory = null; this.t = 0;
+    this.reveals = []; this.reveal = null; this.spot = null;
   }
   get mx() { return Math.round(this.W * 0.28); }
   get L() { return LANDS[this.land]; }
@@ -234,9 +236,11 @@ class Journey {
     this.burst(note.x, note.y, 'sparkle', note.gold ? 14 : 7);
     const got = ITEMS.filter(it => before < it.at && this.count >= it.at);
     if (got.length) {
-      // something new to wear: put it on straight away, and celebrate
+      // something new to wear: put it on straight away, and give it a moment of its own (reveal.js),
+      // where it flies onto a big copy of the radio; the caption with its picture comes when it lands
       const chosen = { ...this.store.outfit() };
-      for (const it of got) { chosen[it.slot] = it.id; this.hooks.caption('unlock', this.words.unlocked(it.id)); }
+      let prev = { ...this.wear };
+      for (const it of got) { chosen[it.slot] = it.id; const next = { ...prev, [it.slot]: it.id }; this.reveals.push({ item: it, before: prev, after: next }); prev = next; }
       this.store.setOutfit(chosen);
       this.cheer = 30; this.say('heart', 60);
       const big = got[got.length - 1].at >= 10000;
@@ -293,6 +297,7 @@ class Journey {
 
   /** A tap: something tappable reacts, a note is caught, the radio reacts, or it jumps (and the land adds its own touch). */
   tap(x, y) {
+    if (this.reveal) { skipReveal(this.reveal, this.t); return; }
     for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { h.tap(); return; } }
     const note = this.coins.find(n => Math.abs(n.x + 2 - x) < 6 && Math.abs((n.yy ?? n.y) + 2 - y) < 6);
     if (note) { note.got = true; this.collect({ ...note, y: note.yy ?? note.y }); return; }
@@ -350,7 +355,7 @@ class Journey {
     this.fav = !!info.fav; this.favStation = sid;
 
     // pace: louder plays faster; it stops and naps when the music stops
-    const target = playing && !reduced && !L.still ? (9 + e.level * 24) * (this.trans ? 3 : 1) * (v < 0.15 ? 0.6 : 1) * (this.trans ? 1 : this.story?.speed ?? 1) : 0;
+    const target = playing && !reduced && !L.still ? (9 + e.level * 24) * (this.trans ? 3 : 1) * (v < 0.15 ? 0.6 : 1) * (this.trans ? 1 : this.story?.speed ?? 1) * (this.calm ? 0.65 : 1) : 0;
     this.speed += (target - this.speed) * 0.08;
     this.cam += this.speed / FPS;
     this.idle = playing ? 0 : this.idle + 1;
@@ -358,7 +363,7 @@ class Journey {
     if (playing && !reduced) {
       if (e.beat && this.hop <= 0) { this.hop = this.hopMax = 8; this.hopH = (2 + e.bass * 4) * (0.4 + v * 0.8); }
       if (e.beat && !this.muted && e.beats % 2 === 0) this.rings.push({ r: 4, max: 4 + v * 18 });
-      if (e.beat && v > 0.92) this.shake = 2;
+      if (e.beat && v > 0.92 && !this.calm) this.shake = 2;
       if (e.drop) {
         this.hop = this.hopMax = 14; this.hopH = 10; this.cheer = 18; this.say('!', 30);
         if (this.land === 'stadium') { this.kick(); this.goal = 50; this.crowdWave = 60; this.burst(this.W / 2, 10, 'confetti', 40); }
@@ -367,7 +372,7 @@ class Journey {
       }
       if (e.onset) this.mouth = 4;
       if (this.land === 'tower' && e.onset && Math.random() < 0.08) this.throwPlane();
-      if (e.beat && f - this.lastCoin > 9 && this.coins.length < 5 && !this.trans && this.heroBox && !this.muted) {
+      if (e.beat && f - this.lastCoin > 9 && this.coins.length < 5 && !this.trans && !this.reveal && this.heroBox && !this.muted) {
         const high = Math.random() < 0.3;
         this.coins.push({ wx: this.cam + this.W + 6, y: this.heroBox.y + (high ? -12 : 2) + rand(-2, 3), gold: Math.random() < (high ? 0.2 : 0.05), ph: rand(6) });
         this.lastCoin = f;
@@ -391,6 +396,7 @@ class Journey {
     if (this.sleepUntil && f % 200 === 0 && playing) this.say('z', 30);
     this.rings = this.rings.filter(r => (r.r += 1.4) < r.max);
     this.events = this.events.filter(ev => ev.step(this, this.ctx, e, t));
+    if (!this.reveal && this.reveals.length && !this.trans) { const r = this.reveals.shift(); this.reveal = makeReveal(r.item, r.before, r.after, t); this.hooks.revealing?.(true); }
   }
 
   /** Something happens on the way: a story fitting this place (and the time of day) starts, with a caption. */
@@ -461,9 +467,15 @@ class Journey {
     if (L.outdoor && !L.dry && this.weather.kind === 'shower') { if (c.season === 'winter') this.snowfall(px, e, t, 1.2); else this.rain(px, e, t, f, px.w / 2, '#8A9AC8'); }
     for (const ev of this.events) if (ev.z === 'top') ev.draw(px, t, f);
     this.story?.top?.(px, t, f, e);
-    if (this.flash > 0) { px.dither(0, 0, W, H, '#C8C8E8', 0.22); this.flash--; }
+    if (this.flash > 0) { if (!this.calm) px.dither(0, 0, W, H, '#C8C8E8', 0.22); this.flash--; }
     this.drawParticles(px);
     this.drawGoal(px);
+    if (this.reveal && !drawReveal(px, this, this.reveal, t)) {
+      const it = this.reveal.item;
+      this.spot = { slot: it.slot, id: it.id, until: t + 3.5 };
+      this.reveal = null;
+      if (!this.reveals.length) this.hooks.revealing?.(false);
+    }
     if (this.trans > 0) (this.transKind === 'iris' ? this.drawIris : this.drawWave).call(this, px, t);
     this.post(px);
   }
@@ -542,7 +554,13 @@ class Journey {
     this.lastO = o;
     const mode = this.mode;
     const hopY = this.hop > 0 ? -Math.round(Math.sin(Math.PI * (1 - this.hop / this.hopMax)) * this.hopH) : 0;
-    const blitHero = (x, top, extra = {}) => px.blit(heroSprite({ ...o, ...extra }), x - MOX, top - MOY);
+    // just after a reveal, the new thing blinks an outline on the real radio so you can find it
+    const spot = this.spot && t < this.spot.until && this.wear[this.spot.slot] === this.spot.id && !this.reveal ? this.spot : null;
+    const blitHero = (x, top, extra = {}) => {
+      const opts = { ...o, ...extra };
+      px.blit(heroSprite(opts), x - MOX, top - MOY);
+      if (spot) outlineItem(px, opts, spot.slot, x - MOX, top - MOY, t);
+    };
     let top = G - 11, box = null;
     if (this.trans > 0 && this.transKind === 'wave') { this.heroBox = { x: mx, y: 40, w: 11, h: 11 }; return; }
     if (this.wear.trail && this.heroBox && (this.speed > 1.5 || mode === 'rocket' || mode === 'sub' || mode === 'carpet')) this.parts.push(...drawTrail(px, this.wear.trail, this.heroBox, t, f));
@@ -717,6 +735,7 @@ class Journey {
     const onFoot = ['walk', 'skate', 'ball', 'sled', 'surf', undefined].includes(mode) && !L.still;
     if (this.wear.pet && mode !== 'sub' && mode !== 'rocket' && mode !== 'train') drawPet(px, this.wear.pet, hb, onFoot && this.wear.pet !== 'bird' ? G : null, Math.floor(this.cam / 3), t);
     if (this.wear.aura) drawAura(px, this.wear.aura, hb, t, box ? 0 : HEAD_HEIGHT[o.hat || this.wear.head] || 0);
+    if (spot && ['pet', 'trail', 'aura'].includes(spot.slot) && f % 5 === 0) this.burst(hb.x + 5 + rand(-12, 12), hb.y + rand(-8, 10), 'sparkle', 3);
     for (const r of this.rings) px.arc(hb.x + hb.w / 2, hb.y + hb.h / 2, r.r + 4, 0, Math.PI * 2, '#F3E6CC', clamp(0.5 + r.r / r.max * 0.5));
     if (this.volFlash > 0) this.drawVolume(px, Math.round(hb.x + hb.w / 2 - 6), hb.y - 14);
     else this.drawBubble(px, hb.x + 8, hb.y - 12);
@@ -855,7 +874,7 @@ class Journey {
       const left = (this.sleepUntil - Date.now()) / 1000;
       if (left < 300) { const k = clamp(1 - left / 300) * 0.55, dark = col('#0B0A14'); for (let y = 0; y < H; y++) for (let x = 0; x < this.W; x++) if (bayer(x, y) < k) b[y * this.W + x] = dark; }
     }
-    if (this.shake > 0) {   // full volume: the picture jumps on the beat
+    if (this.shake > 0 && !this.calm) {   // full volume: the picture jumps on the beat
       const W = this.W;
       if (this.shake % 2) b.copyWithin(W, 0, b.length - W); else b.copyWithin(0, W);
     }
@@ -1071,6 +1090,8 @@ export function startScene({ canvas, wrap, discCanvas, getNow, player, labelOf, 
     J.tap((ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H);
   });
 
+  // Full: everything moves. Calm: slower, no shaking or flashes. Still: a still picture that changes with each song.
+  const motion = () => hooks.motion?.() || (reduced.matches ? 'still' : 'full');
   function frame(now) {
     const info = getNow();
     info.label = info.station ? labelOf(info.station) : null;
@@ -1078,7 +1099,9 @@ export function startScene({ canvas, wrap, discCanvas, getNow, player, labelOf, 
     if (!J) { J = new Journey(W, store, hooks); J.refreshWear(); }
     ears.update(player.spectrum(), player.sampleRate, info.state === 'playing', t);
     try {
-      J.update(info, ears, t, reduced.matches, player);
+      const m = motion();
+      J.calm = m !== 'full';
+      J.update(info, ears, t, m === 'still', player);
       J.draw(px, ears, t);
     } catch (err) {
       console.warn('[scene]', err);
@@ -1092,12 +1115,16 @@ export function startScene({ canvas, wrap, discCanvas, getNow, player, labelOf, 
   }
   function loop(now) {
     requestAnimationFrame(loop);
-    if (now - last < 1000 / (reduced.matches ? 2 : FPS) - 2) return;
+    if (now - last < 1000 / (motion() === 'still' ? 2 : FPS) - 2) return;
     last = now;
     frame(now);
   }
   requestAnimationFrame(loop);
-  return { refresh() { J?.refreshWear(); } };
+  return {
+    refresh() { J?.refreshWear(); },
+    /** Where the little radio is, in canvas pixels, and the canvas size: the speech bubble goes next to it. */
+    hero() { return J?.heroBox && !J.trans ? { ...J.heroBox, W, H } : null; },
+  };
 }
 
 // ---------------------------------------------------------------- stills, for tests and previews
@@ -1106,7 +1133,7 @@ export function startScene({ canvas, wrap, discCanvas, getNow, player, labelOf, 
 export function renderStill(canvas, land, o = {}) {
   const { W = 220, frames = 60, hour = 12, flag = null, level = 0.7, title = 'Song', name = 'Dalga FM', city = 'İstanbul', country = 'TR', genre = null, playing = true, count = 0, volume = 0.8, muted = false, season = null, weather = null, mood = {}, show = '', transition = null, sleep = null } = o;
   const store = { v: count, get() { return this.v; }, set(v) { this.v = v; }, outfit: () => o.chosen || {}, setOutfit() {} };
-  const words = { onAir: 'ON AIR', live: 'LIVE', goal: 'GOAL!', unlocked: k => `New: ${k}`, country: c => c, story: k => k };
+  const words = { onAir: 'ON AIR', live: 'LIVE', goal: 'GOAL!', newTag: 'NEW!', unlocked: k => `New: ${k}`, country: c => c, story: k => k };
   const lines = [];
   const J = new Journey(W, store, { words, caption(kind, text) { lines.push(text); } });
   J.fixedTime = true; J.lines = lines;
@@ -1131,6 +1158,7 @@ export function renderStill(canvas, land, o = {}) {
       J.purge();
       if (weather) { J.weather = { kind: weather, next: 9999, clouds: Array.from({ length: 4 }, () => ({ x: rand(W), y: rand(4, 22), w: rand(14, 30), v: 0.1 })) }; }
       if (o.story) { J.story = STORIES[o.story].make(J, J.ctx); J.story.key = o.story; }
+      if (o.reveal) { const it = ITEMS.find(i => i.id === o.reveal); const before = { ...J.wear }; delete before[it.slot]; J.reveals = [{ item: it, before, after: { ...before, [it.slot]: it.id } }]; }
     }
     if (o.story && o.taps?.includes(fr)) J.story?.poke?.(J);
     if (transition && fr === frames - 9) { J.trans = TRANS; J.transKind = transition; J.pending = null; }

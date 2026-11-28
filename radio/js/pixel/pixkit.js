@@ -440,7 +440,10 @@ export function heroSprite(o) {
     else if (o.mouth === 'shh') { s(5, 4, C.D); s(5, 5, C.D); }
     else { s(4, 4, C.D); s(5, 4, '#E2553A'); s(6, 4, C.D); }
     if (w.eyes === 'shades') { for (let x = 2; x <= 8; x++) s(x, 3, C.D); s(3, 3, '#4A4A66'); s(7, 3, '#4A4A66'); }
-    if (w.eyes === 'monocle') { s(6, 2, '#C9A04A'); s(8, 2, '#C9A04A'); s(6, 4, '#C9A04A'); s(8, 4, '#C9A04A'); s(9, 3, '#C9A04A'); s(9, 5, '#C9A04A'); s(9, 6, '#C9A04A'); }
+    if (w.eyes === 'monocle') {
+      for (const [x, y] of [[6, 2], [7, 2], [8, 2], [6, 3], [8, 3], [6, 4], [7, 4], [8, 4]]) s(x, y, '#E0B040');
+      s(6, 2, '#FFF6D8'); s(9, 5, '#C9A04A'); s(9, 6, '#C9A04A'); s(10, 7, '#C9A04A');
+    }
     if (w.eyes === '3d') { for (let x = 2; x <= 8; x++) s(x, 2, '#F4F4F4'); s(2, 3, '#E2302A'); s(3, 3, '#E2302A'); s(4, 3, '#E2302A'); s(6, 3, '#3AC8E8'); s(7, 3, '#3AC8E8'); s(8, 3, '#3AC8E8'); s(5, 3, '#F4F4F4'); }
   }
   // round the neck
@@ -499,23 +502,27 @@ export function heroSprite(o) {
   }
   // the antenna pokes through anything, with whatever sits on its tip
   const ab = o.bob ? 1 : 0, tx = 8 + ab, ty = -4;
-  s(7, -1, C.D); s(8, -2, C.D); s(tx, -3, C.D);
+  if (!o.noAntenna) { s(7, -1, C.D); s(8, -2, C.D); s(tx, -3, C.D); }
   if (w.antenna === 'star') { s(tx, ty - 1, '#FFE08A'); s(tx - 1, ty, '#FFE08A'); s(tx, ty, '#FFF6D8'); s(tx + 1, ty, '#FFE08A'); s(tx, ty + 1, '#F2B23E'); }
   else if (w.antenna === 'heart') { s(tx - 1, ty - 1, '#E2553A'); s(tx + 1, ty - 1, '#E2553A'); s(tx - 1, ty, '#E2553A'); s(tx, ty, '#FF7A8A'); s(tx + 1, ty, '#E2553A'); s(tx, ty + 1, '#E2553A'); }
   else if (w.antenna === 'diamond') { s(tx, ty - 1, '#BFF4FF'); s(tx - 1, ty, '#7AE8FF'); s(tx, ty, '#FFFFFF'); s(tx + 1, ty, '#3AB8E8'); s(tx, ty + 1, '#3AB8E8'); }
-  else s(tx, ty, w.body === 'gold' ? '#FFFFFF' : o.glow ? '#FFF1B0' : '#F2B23E');
+  else if (!o.noAntenna) s(tx, ty, w.body === 'gold' ? '#FFFFFF' : o.glow ? '#FFF1B0' : '#F2B23E');
   // arms
   if (o.cheer) { s(-1, 5, C.D); s(-2, 4, C.D); s(-2, 3, C.D); s(11, 5, C.D); s(12, 4, C.D); s(12, 3, C.D); }
   else if (o.wave) { s(-1, 6, C.D); s(11, 5, C.D); s(12, 4, C.D); s(12, 3, C.D); }
   else if (!sit) { s(-1, 6, C.D); s(11, 6, C.D); }
   // legs and shoes
+  const shoes = w.feet === 'sneakers' || w.feet === 'goldshoes';
+  const shoe = w.feet === 'sneakers' ? '#E2302A' : '#F2B23E', toe = w.feet === 'sneakers' ? '#F4F4F4' : '#FFF4C0';
   if (o.pose === 'walk' || o.pose === 'stand') {
-    const shoe = w.feet === 'sneakers' ? '#E2302A' : w.feet === 'goldshoes' ? '#F2B23E' : C.D;
-    const sole = w.feet === 'sneakers' ? '#F4F4F4' : shoe;
     s(3, 9, C.D); s(7, 9, C.D);
-    const feet = o.pose === 'walk' && o.frame & 1 ? [2, 3, 7, 8] : [3, 4, 7, 8];
-    feet.forEach((x, i) => s(x, 10, i % 2 ? sole : shoe));
-  }
+    const odd = o.pose === 'walk' && o.frame & 1;
+    if (shoes) {
+      for (const x0 of odd ? [1, 7] : [2, 6]) { s(x0, 10, shoe); s(x0 + 1, 10, shoe); s(x0 + 2, 10, toe); }
+      s(4, 9, shoe); s(8, 9, shoe);
+      if (w.feet === 'goldshoes' && Math.floor((o.tick || 0) / 4) % 3 === 0) s(odd ? 9 : 8, 10, '#FFFFFF');
+    } else (odd ? [2, 3, 7, 8] : [3, 4, 7, 8]).forEach(x => s(x, 10, C.D));
+  } else if (sit && shoes) { s(10, 8, shoe); s(11, 8, shoe); s(12, 8, toe); s(10, 7, shoe); }
   return g;
 }
 
