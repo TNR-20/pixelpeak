@@ -1139,6 +1139,8 @@ export const dalga = {
       program: currentProgram(info),
       category: st ? categoryOf(st) : null,
       genre: genreOf(st),
+      fav: st ? state.favs.has(st.id) : false,
+      sleep: state.sleep ? state.sleep.until : null,
     };
   },
 };
