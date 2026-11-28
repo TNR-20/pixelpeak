@@ -1123,7 +1123,7 @@ export function startScene({ canvas, wrap, discCanvas, getNow, player, labelOf, 
   return {
     refresh() { J?.refreshWear(); },
     /** Where the little radio is, in canvas pixels, and the canvas size: the speech bubble goes next to it. */
-    hero() { return J?.heroBox && !J.trans ? { ...J.heroBox, W, H } : null; },
+    hero() { return J?.heroBox && (!J.trans || J.transKind === 'iris') ? { ...J.heroBox, W, H } : null; },   // (on the wave it rides elsewhere)
   };
 }
 

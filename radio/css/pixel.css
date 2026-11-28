@@ -107,9 +107,9 @@
   clip-path: var(--notch);
 }
 [data-skin="pixel"] .scene-wrap { position: relative; }
-/* notes collected, over the scene's top-right corner: opens the wardrobe */
+/* notes collected, in the scene's top-right corner: opens the wardrobe (the speech bubble keeps clear of it) */
 [data-skin="pixel"] .scene-notes {
-  position: absolute; bottom: 9px; right: 9px;
+  position: absolute; top: 9px; right: 9px;
   display: inline-flex; align-items: center; gap: 6px;
   height: 32px; padding: 0 10px 0 8px;
   border: 0; background: rgba(14, 10, 8, 0.8); color: #F3E6CC;
@@ -189,14 +189,16 @@
 [data-skin="pixel"] .cap-why { display: block; margin-top: 3px; font: 500 13px/1.3 var(--f-ui); opacity: 0.8; }
 [data-skin="pixel"] .cap-why:empty { display: none; }
 
-/* next and previous say where they go */
-[data-skin="pixel"] .ctl { position: relative; display: inline-flex; }
-[data-skin="pixel"] .ctl-name {
-  position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-  max-width: 104px; font: 600 13px/1.2 var(--f-ui); color: var(--ink-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
-}
-[data-skin="pixel"] .transport.named { padding-bottom: 24px; }
+/* next and previous say where they go: one line under the three buttons, previous on the left, next on the right */
+[data-skin="pixel"] .transport-wrap { display: flex; flex-direction: column; gap: 8px; flex: 0 1 270px; min-width: 0; }
+[data-skin="pixel"] .transport-wrap .transport { justify-content: center; }
+[data-skin="pixel"] .peek { display: flex; justify-content: space-between; gap: 12px; font: 600 13px/1.25 var(--f-ui); color: var(--ink-2); }
+[data-skin="pixel"] .peek[hidden] { display: none; }
+[data-skin="pixel"] .peek span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* they share the line by length */
+[data-skin="pixel"] .peek span:empty { visibility: hidden; }
+[data-skin="pixel"] #prevName::before { content: "‹ "; }
+[data-skin="pixel"] #nextName { text-align: right; }
+[data-skin="pixel"] #nextName::after { content: " ›"; }
 [data-skin="pixel"] .scene { display: block; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; touch-action: manipulation; }
 [data-skin="pixel"] .player .px-disc { width: 192px; height: 192px; image-rendering: pixelated; image-rendering: crisp-edges; }
 
@@ -324,12 +326,13 @@
   [data-skin="pixel"] .shelf-grid .rec { width: 84px; }
   [data-skin="pixel"] .shelf-title { font-size: 28px; }
   [data-skin="pixel"] .brand-tag { font-size: 12px; }
-  [data-skin="pixel"] .scene-notes { bottom: 6px; right: 6px; height: 28px; padding: 0 8px 0 6px; font-size: 13px; }
+  [data-skin="pixel"] .scene-notes { top: 6px; right: 6px; height: 28px; padding: 0 8px 0 6px; font-size: 13px; }
   [data-skin="pixel"] .wardrobe-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; }
   [data-skin="pixel"] .item canvas { width: 68px; height: 52px; }
   [data-skin="pixel"] .cap-body { font-size: 14px; }
   [data-skin="pixel"] .cap-why { font-size: 12.5px; }
-  [data-skin="pixel"] .ctl-name { max-width: 84px; font-size: 12.5px; }
+  [data-skin="pixel"] .transport-wrap { grid-column: 2; grid-row: 1; }   /* (it holds the buttons now, where the phone layout put them) */
+  [data-skin="pixel"] .peek { font-size: 12.5px; gap: 8px; }
 }
 
 /* ---------------------------------------------------------------- the Display menu (Aa) */
@@ -361,6 +364,17 @@
 [data-skin="pixel"] .disp-switch input:checked + .disp-knob::after { left: auto; right: 4px; }
 [data-skin="pixel"] .disp-switch input:focus-visible + .disp-knob { outline: 3px solid var(--ink); outline-offset: 5px; }
 
+/* Scripts the pixel fonts can't draw (Pixelify Sans has Latin and Cyrillic, Jersey 10 only Latin):
+   Japanese gets a dot-matrix face, the others the system's own, never a typewriter fallback. */
+[data-skin="pixel"]:is(:lang(el), :lang(ar), :lang(fa), :lang(hi), :lang(ko), :lang(zh)) {
+  --f-display: "Jersey 10", "Pixelify Sans", system-ui, sans-serif;
+}
+[data-skin="pixel"]:lang(ja) {
+  --f-display: "Jersey 10", "DotGothic16", system-ui, sans-serif;
+  --f-ui: "Pixelify Sans", "DotGothic16", system-ui, sans-serif;
+  --f-tag: "Pixelify Sans", "DotGothic16", system-ui, sans-serif;
+}
+
 /* Readable text: everything but the logo and the big titles in a plain font */
 [data-skin="pixel"][data-text="readable"] { --f-ui: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif; --f-tag: "Rubik", system-ui, sans-serif; }
 
@@ -371,6 +385,9 @@
 [data-skin="pixel"] :is(.volume, .volume input, .station-row, .controls > *, .browse-search, .browse-search input) { min-width: 0; }
 [data-skin="pixel"] .fav-btn { max-width: 100%; overflow: hidden; }
 [data-skin="pixel"] #favText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-skin="pixel"] .transport > * { flex: none; }   /* the buttons keep their shape; the row makes room instead */
+[data-skin="pixel"] .tag { max-width: 100%; overflow: hidden; }
+[data-skin="pixel"] #tagText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 400px) {
   [data-skin="pixel"] .px-logo { width: 100px; height: 34px; }
   [data-skin="pixel"] .top-nav { gap: 6px; }
@@ -379,6 +396,12 @@
   [data-skin="pixel"] .search-key { display: none; }   /* no keyboard on a phone: no "/" hint */
   [data-skin="pixel"]:is([data-size="l"], [data-size="xl"]) .brand-tag { display: none; }
   [data-skin="pixel"][data-size="xl"] .px-logo { width: 96px; height: 33px; }
+  [data-skin="pixel"]:is([data-size="l"], [data-size="xl"]) .transport { gap: 8px; }
+  /* extra large on a phone: the three buttons get the whole row; the timer and the website link sit beside the volume */
+  [data-skin="pixel"][data-size="xl"] .controls .transport-wrap { grid-column: 1 / -1; }
+  [data-skin="pixel"][data-size="xl"] .controls .sleep-wrap { grid-column: 1; grid-row: 2; }
+  [data-skin="pixel"][data-size="xl"] .controls .volume { grid-column: 2; grid-row: 2; padding: 0 6px; }
+  [data-skin="pixel"][data-size="xl"] .controls #siteBtn { grid-column: 3; grid-row: 2; }
 }
 
 /* Calm and Still motion: no hopping, bumping or popping */

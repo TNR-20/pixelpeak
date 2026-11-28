@@ -5,7 +5,7 @@ import { dalga } from '../app.js';
 import { labelOf } from '../icons.js';
 import { t, getLang } from '../i18n.js';
 import { startScene, ITEMS, previewItem } from './journey.js';
-import { outfitFor } from './pixkit.js';
+import { outfitFor, canRender } from './pixkit.js';
 import { icon } from './sprites.js';
 
 const $ = id => document.getElementById(id);
@@ -37,7 +37,11 @@ function placeCap() {
   const el = cap.el, wrap = $('sceneWrap'), hb = scene.hero();
   const W = wrap.clientWidth, Hh = wrap.clientHeight;
   if (!hb || !canvas.offsetWidth) {   // mid-transition there's no radio to point at: keep the bubble where it is, try again shortly
-    if (!cap.placed) { el.classList.remove('tail-down'); el.classList.add('no-tail'); el.style.left = '12px'; el.style.top = '12px'; }
+    if (!cap.placed) {   // for now: top left, under the notes counter
+      const nb = $('notesBtn');
+      el.classList.remove('tail-down'); el.classList.add('no-tail');
+      el.style.maxWidth = `${W - 30}px`; el.style.left = '12px'; el.style.top = `${nb.offsetTop + nb.offsetHeight + 6}px`;
+    }
     clearTimeout(cap.retry);
     cap.retry = setTimeout(placeCap, 300);
     return;
@@ -48,23 +52,40 @@ function placeCap() {
   const right = canvas.offsetLeft + (hb.x + hb.w) * k, head = canvas.offsetTop + cap.restY * k;
   const mid = canvas.offsetLeft + (hb.x + hb.w / 2) * k;
   const left = Math.round(right + 16), room = W - left - 14;
+  // the notes counter lives in the top-right corner: the bubble keeps clear of it
+  const nb = $('notesBtn'), nLeft = nb.offsetLeft - 8, nBottom = nb.offsetTop + nb.offsetHeight + 6;
+  const hitsNotes = (x, y, w) => y < nBottom && x + w > nLeft;
   el.classList.remove('no-tail', 'tail-down');
   if (room < 230) {   // a narrow scene: above the radio, across the width, the tail pointing down at it
-    el.style.maxWidth = `${W - 30}px`;
-    el.style.left = '12px';
-    const h = el.offsetHeight, w = el.offsetWidth, top = Math.round(head - 8 * k - h - 14);
-    if (top >= 4) {
+    const tryAbove = maxW => {
+      el.style.maxWidth = `${maxW}px`;
+      el.style.left = '12px';
+      const h = el.offsetHeight, w = el.offsetWidth;
+      return { w, top: Math.round(head - 8 * k - h - 14) };
+    };
+    let a = tryAbove(W - 30);
+    if (hitsNotes(12, a.top, a.w) && nLeft - 18 >= 150) a = tryAbove(nLeft - 18);   // narrower, to the left of the counter
+    if (a.top >= 4 && !hitsNotes(12, a.top, a.w)) {
       el.classList.add('tail-down');
-      el.style.top = `${top}px`;
-      el.style.setProperty('--tail-x', `${Math.round(Math.max(14, Math.min(w - 24, mid - 15)))}px`);
+      el.style.top = `${a.top}px`;
+      el.style.setProperty('--tail-x', `${Math.round(Math.max(14, Math.min(a.w - 24, mid - 15)))}px`);
       return;
     }
-    if (room < 150) { el.classList.add('no-tail'); el.style.top = '10px'; return; }   // no room above or beside: across the top
+    if (room < 150) {   // no room above or beside: across the top, under the counter
+      el.classList.add('no-tail');
+      el.style.maxWidth = `${W - 30}px`;
+      el.style.top = `${nBottom}px`;
+      return;
+    }
   }
   el.style.maxWidth = `${Math.min(340, room)}px`;
   el.style.left = `${left}px`;
-  const h = el.offsetHeight;
-  const top = Math.round(Math.max(10, Math.min(head - 26, Hh - h - 12)));
+  let h = el.offsetHeight, w = el.offsetWidth;
+  let top = Math.round(Math.max(10, Math.min(head - 26, Hh - h - 12)));
+  if (hitsNotes(left, top, w)) {
+    if (nLeft - left >= 180) { el.style.maxWidth = `${nLeft - left}px`; h = el.offsetHeight; top = Math.round(Math.max(10, Math.min(head - 26, Hh - h - 12))); }
+    else top = Math.min(Math.max(top, nBottom), Hh - h - 8);
+  }
   el.style.top = `${top}px`;
   el.style.setProperty('--tail', `${Math.round(Math.max(8, Math.min(h - 22, head - top + 2)))}px`);
 }
@@ -111,7 +132,7 @@ addEventListener('resize', () => placeCap());
 // ---- the Display menu (Aa): text, text size, motion, high contrast, captions read aloud. Kept in the browser.
 const reducedMq = matchMedia('(prefers-reduced-motion: reduce)');
 const display = (() => {
-  const base = { text: 'pixel', size: 'm', motion: null, contrast: false, speak: true };
+  const base = { text: 'readable', size: 'm', motion: null, contrast: false, speak: true };
   try { return { ...base, ...JSON.parse(localStorage.getItem('dalga:display') || '{}') }; } catch { return base; }
 })();
 const motionNow = () => display.motion || (reducedMq.matches ? 'still' : 'full');
@@ -166,7 +187,8 @@ function stationNames() {
     const aria = text ? t(key, { name: text }) : t(fallback);
     if ($(btn).getAttribute('aria-label') !== aria) $(btn).setAttribute('aria-label', aria);
   }
-  $('prevBtn').closest('.transport').classList.toggle('named', !!(prev || next));
+  $('peek').hidden = !(prev || next);
+  $('prevName').title = prev; $('nextName').title = next;
 }
 setInterval(stationNames, 1000);
 $('list').addEventListener('click', () => setTimeout(stationNames, 80));
@@ -229,11 +251,13 @@ $('notesBtn').addEventListener('click', () => {
 });
 
 let regions = null;
+// words painted into the scene: the tiny pixel font only has Latin letters, so other scripts paint the English word
+const painted = (key, en) => { const s = t(key); return canRender(s) ? s : en; };
 const words = {
-  get onAir() { return t('pxOnAir'); },
-  get live() { return t('pxLive'); },
-  get goal() { return t('pxGoal'); },
-  get newTag() { return t('pxNewTag'); },
+  get onAir() { return painted('pxOnAir', 'ON AIR'); },
+  get live() { return painted('pxLive', 'LIVE'); },
+  get goal() { return painted('pxGoal', 'GOAL!'); },
+  get newTag() { return painted('pxNewTag', 'NEW!'); },
   unlocked: id => t('pxNew', { item: itemName(id) }),
   story: (key, vars) => t('story_' + key, vars),
   country(code) {
@@ -257,5 +281,5 @@ const scene = startScene({
   },
 });
 renderNotes(store.get());
-document.getElementById('langBtn').addEventListener('click', () => { renderNotes(store.get()); renderDisplay(); setTimeout(stationNames, 50); });
+document.addEventListener('dalga:lang', () => { renderNotes(store.get()); renderDisplay(); setTimeout(stationNames, 50); });
 stationNames();
