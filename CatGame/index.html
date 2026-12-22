@@ -1241,6 +1241,9 @@ function tap(at, f, dur, vel){ const ac = RC.audio.ctx(), out = sfxBus(); if (!a
 
 const climb = i => { const p = Math.floor(i/3) % 18; return (p < 9 ? p : 18 - p) + i%3; };
 function tickSound(i, up){ const f = noteF(climb(i) + (up ? 5 : 0)); tone(f, 0, .17, .055, 'triangle'); tone(f*2, 0, .07, .014, 'sine'); tap(0, 1500, .025, .05); }
+
+function hitSound(i, up){ const f = noteF(climb(i) + (up ? 5 : 0)); tone(f*.5, 0, .06, .1, 'sine', 2); tone(f, 0, .17, .055, 'triangle'); tone(f*2, 0, .06, .016, 'sine'); tap(0, 2300, .018, .075); }
+const thump = v => { tone(150, 0, .11, .15*v, 'sine', .5); tap(0, 480, .045, .1*v); };
 const chord = (ns, gap, dur, vel) => { const ac = RC.audio.ctx(); if (ac) ns.forEach((n,i) => tone(noteF(n), ac.currentTime + i*gap, dur, vel, 'triangle')); };
 function ballDone(){ const ac = RC.audio.ctx(); if (!ac) return; tone(210, 0, .11, .16, 'sine', 3.2); tap(0, 2600, .06, .12); chord([5,7,10], .045, .32, .06); }
 const hopSound = () => { tone(190, 0, .1, .1, 'sine', 1.7); tap(0, 700, .05, .08); };
@@ -1773,13 +1776,14 @@ function startGame(el){
 
   
   
-  const CRUISE = 76, GAP = 21, HOP = .34, PLUCK = .07, PLUCK_MIN = .048, CHAIN_GAP = 1.3, FEVER_AT = 100, FEVER_FOR = 5, TIERS = [20, 45, 75, FEVER_AT];
+  
+  const SHOT = .034, POP = .08, CRUISE = 76, GAP = 21, HOP = .34, PLUCK = .07, PLUCK_MIN = .048, CHAIN_GAP = 1.3, FEVER_AT = 100, FEVER_FOR = 5, TIERS = [20, 45, 75, FEVER_AT];
   const feverOn = () => now() < Lv.fever;
   const paceOf = () => (S.prefs.pace || 1) * (feverOn() ? 1.3 : 1);
   function startLevel(){ const L = levelOf(S.lvl), G = makeGrid(L), lay = layoutOf(G), lanes = dealOf(L);
     const cap = (L.basket || 5) + (useBoost ? 1 : 0); if (useBoost){ S.boosts--; save(); } useBoost = false;
     Lv = {L, G, lay, total: G.flat().reduce((a,c) => a + (c ? c.hp : 0), 0), done:0, lanes, cap, basket:[], track:[], lx: laneX2(L.lanes), slots: slotsOf(cap),
-      fl:[], parts:[], moves:[], taps:0, end:0, wig:{}, swat:-9, joy:-9, catX:CAT_HOME, catRun:0, catStill:0, born:now(), lastTap:now(), jig:{}, slide:{}, wait:null,
+      fl:[], hits:[], punch:-9, punchBy:1, vis:G.map(r => r.map(c => c ? c.c : null)), parts:[], moves:[], taps:0, end:0, wig:{}, swat:-9, joy:-9, catX:CAT_HOME, catRun:0, catStill:0, born:now(), lastTap:now(), slide:{}, wait:null,
       chain:0, chainT:-9, tier:0, flow:0, bar:0, fever:-9, hold:0, hudN:-1, hudT:-9, warnT:0, bwob:-9, bk:null, hardSnd:0, knit:null, popX:90, snd:0, tune:0};
     Lv.board = off(W,H); drawBoard(); drawChrome(); fail = null; clear = null; praise = null; bursts = []; mode = L.intro && !S.seen[L.intro] ? 'intro' : 'level'; }
   
@@ -1810,26 +1814,52 @@ function startGame(el){
   function tapSlot(i){ const b = Lv.basket[i]; if (!b) return; if (!launch(b, b.dx, BASKET_Y, slotR(Lv.cap))){ Lv.wait = {b}; busy('s'+i); return; } Lv.moves = Lv.moves.filter(m => m.ball !== b); Lv.basket.splice(i,1); Lv.wait = null; }
   function say(text, col){ praise = {text, col, t0:now()}; }
   
-  function pluck(b, [x,y,kind], t){ const lm = less(), [px,py] = cellXY(x,y), n = Lv.lay.s - 1, bd = Lv.board.getContext('2d');
-    if (kind === 2){ withG(bd, () => stitchD(px, py, Lv.G[y][x] || {c:b.c, hp:1}, n)); if (!lm) for (let i=0;i<3;i++) Lv.parts.push({x:px + Math.random()*n, y:py + Math.random()*n, vx:(Math.random()-.5)*46, vy:-10-Math.random()*36, t0:t, c:i ? '#dff4ff' : '#8fd4f5', life:.5}); if (t - (Lv.iceSnd||0) > .05){ Lv.iceSnd = t; thawSound(); } return; }
-    withG(bd, () => { if (kind === 1) stitchD(px, py, {c:b.c, hp:1}, n); else g.clearRect(px, py, n, n); });
-    Lv.fl.push({x0:px, y0:py, c:b.c, t0:t, dur:(.19 + (TRACK_Y - py)/900)/Math.sqrt(paceOf()), b, knot: kind === 1, sway:(Math.random()-.5)*8}); b.inflight++; b.out++; Lv.done++; Lv.jig[x] = t;
-    if (!lm && b.out % 2) Lv.parts.push({x:px + n/2, y:py + n, vx:(Math.random()-.5)*22, vy:4, gr:70, t0:t, c:lite(COL[b.c],.45), life:.5});
+  function pluck(b, [x,y,kind], t, wait, last){ const [px,py] = cellXY(x,y), n = Lv.lay.s - 1, bd = Lv.board.getContext('2d');
+    if (kind === 2){ withG(bd, () => stitchD(px, py, Lv.G[y][x] || {c:b.c, hp:1}, n)); Lv.hits.push({gx:x, gy:y, x:px, y:py, c:Lv.vis[y][x] || b.c, t0:t + wait, ice:1}); return; }
+    withG(bd, () => { if (kind === 1) stitchD(px, py, {c:b.c, hp:1}, n); else { g.clearRect(px, py, n, n); Lv.vis[y][x] = null; } });
+    Lv.fl.push({x0:px, y0:py, c:b.c, t0:t, dur:(.16 + (TRACK_Y - py)/1070)/Math.sqrt(paceOf()), b, knot: kind === 1, sway:(Math.random()-.5)*8}); b.inflight++; b.out++; Lv.done++;
+    Lv.hits.push({gx:x, gy:y, x:px, y:py, c:b.c, t0:t + (less() ? 0 : SHOT), knot: kind === 1, big: last >= 3 ? last : 0});
     
     if (t - Lv.chainT > CHAIN_GAP){ Lv.chain = 0; Lv.tier = 0; } Lv.chainT = t; if (feverOn()) return; Lv.chain++;
     if (Lv.chain >= TIERS[Lv.tier]){ Lv.tier++; const k = Lv.tier; say(['','NICE!','GREAT!','AMAZING!','PURR-FECT!'][k], ['','#ffffff','#ffd23f','#7cf0c8','#ff9ad5'][k]); chord([k*2, k*2 + 2], .07, .35, .07); buzz([6, 10, 14, 20][k-1]);
       if (k === 4){ Lv.fever = t + FEVER_FOR; Lv.chain = 0; Lv.tier = 0; shakeT = t; bigWin(); } } }
-  function arrive(f, t){ const b = f.b; b.inflight--; b.disp = Math.max(0, b.disp-1); b.bump = t; if (t - (Lv.snd||0) > .042){ if (t - Lv.snd > .6) Lv.tune = 0; tickSound(Lv.tune++, feverOn()); Lv.snd = t; } }
+  
+  function strike(h, t){ const lm = less(), n = Lv.lay.s - 1, fv = feverOn(), cx = h.x + n/2, cy = h.y + n/2;
+    if (h.ice){ if (t - (Lv.iceSnd||0) > .03){ Lv.iceSnd = t; thawSound(); } }
+    else if (t - (Lv.snd||0) > .042){ if (t - Lv.snd > .6) Lv.tune = 0; hitSound(Lv.tune++, fv); Lv.snd = t; }
+    if (h.big){ Lv.punch = t; Lv.punchBy = h.big >= 6 ? 2 : 1; thump(h.big >= 6 ? 1 : .7); buzz(h.big >= 6 ? 12 : 7); }
+    if (lm) return; const hue = HUE(), N = (h.ice ? 3 : h.big ? 7 : 4) + (fv ? 1 : 0);   
+    for (let i=0;i<N;i++){ const an = Math.PI/2 + (i - (N-1)/2)*(3.5/N) + (Math.random()-.5)*.5, v = 38 + Math.random()*44 + (h.big ? 18 : 0);
+      Lv.parts.push({x:cx + Math.cos(an)*n*.6, y:cy + Math.sin(an)*n*.6, vx:Math.cos(an)*v, vy:Math.sin(an)*v*.7 - 34, gr:230, t0:t, s:2, c: h.ice ? (i ? '#dff4ff' : '#8fd4f5') : fv ? hue[(i + Lv.tune) % 5] : i%3 === 0 ? lite(COL[h.c],.55) : i%3 === 1 ? COL[h.c] : shade(COL[h.c],.72), life:.3 + Math.random()*.16}); } }
+  function arrive(f, t){ const b = f.b; b.inflight--; b.disp = Math.max(0, b.disp-1); b.bump = t; if (t - (Lv.wool||0) > .05){ Lv.wool = t; tap(0, 850, .03, .035); } }
+  
+  function drawKnocks(t){ const s = Lv.lay.s, n = s - 1, off = new Map(), lit = [];
+    for (const h of Lv.hits){ const a = t - h.t0; if (a < 0 || a > .13) continue;
+      for (let dy=-2;dy<=2;dy++) for (let dx=-2;dx<=2;dx++){ const d = Math.hypot(dx, dy); if (!d || d > 2.3) continue; const gx = h.gx + dx, gy = h.gy + dy, c = Lv.vis[gy] && Lv.vis[gy][gx]; if (!c) continue;
+        const k = (a - (d - 1)*.018)/.09; if (k < 0 || k >= 1) continue; const amp = (d < 1.5 ? (h.big ? 2.9 : 2) : h.big ? 1.8 : 1)*(1 - k), key = gy*64 + gx, o = off.get(key) || [0,0,gx,gy]; o[0] += dx/d*amp; o[1] += dy/d*amp; off.set(key, o); if (d < 1.5 && a < .03) lit.push([o, Lv.G[gy][gx] && Lv.G[gy][gx].ice ? '#dff4ff' : lite(COL[c],.35)]); } }
+    if (!off.size) return; const lim = v => Math.max(-3, Math.min(3, Math.round(v)));
+    for (const o of off.values()){ const [x,y] = cellXY(o[2], o[3]); g.drawImage(Lv.chrome, x, y, n, n, x, y, n, n); }
+    for (const o of off.values()){ const [x,y] = cellXY(o[2], o[3]); g.drawImage(Lv.board, x, y, n, n, x + lim(o[0]), y + lim(o[1]), n, n); }
+    for (const [o,c] of lit){ const [x,y] = cellXY(o[2], o[3]); R(x + lim(o[0]), y + lim(o[1]), n, n, c); } }
+  
+  function drawHits(t){ const n = Lv.lay.s - 1;
+    for (const h of Lv.hits){ const a = t - h.t0, {x,y} = h, col = COL[h.c]; if (a < 0){ if (h.ice) stitchD(x, y, {c:h.c, hp:1, ice:1}, n); continue; }
+      if (a < .03){ const m = h.big ? 3 : 2; R(x - m, y - m + 1, n + m*2, n + m*2 - 2, '#ffffff'); R(x - m + 1, y - m, n + m*2 - 2, n + m*2, '#ffffff'); }
+      else if (a < .056){ R(x-1, y-2, n+2, n+4, '#ffffff'); R(x-2, y-1, n+4, n+2, '#ffffff'); R(x-1, y-1, n+2, n+2, h.ice ? '#bfe8fb' : lite(col,.35)); }
+      else if (a < POP && !h.ice){ R(x-1, y-1, n+2, n+2, '#ffffff'); R(x, y, n, n, col); }
+      if (a >= .03 && a < .125){ const k = (a - .03)/.095, d = Math.round(2 + k*(h.big ? 8 : 5)), L = k < .55 ? 2 : 1, c = k < .45 ? '#ffffff' : h.ice ? '#8fd4f5' : lite(col,.5);
+        for (const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) for (let i=0;i<L;i++) P((sx < 0 ? x : x + n - 1) + sx*(d + i), (sy < 0 ? y : y + n - 1) + sy*(d + i), c);
+        if (h.big) for (const [sx,sy] of [[-1,0],[1,0],[0,-1]]) for (let i=0;i<L+1;i++) P(sx ? (sx < 0 ? x : x + n - 1) + sx*(d + 1 + i) : x + (n >> 1), sy ? y - (d + 1 + i) : y + (n >> 1), c); } } }
   function stepLevel(dt){ const t = now(), lm = less(), pace = paceOf(), T = Lv.track; let ahead = null;
     if (Lv.wait && T.length < TRACK_CAP){ const w = Lv.wait; Lv.wait = null; if (w.b){ const i = Lv.basket.indexOf(w.b); if (i >= 0) tapSlot(i); } else tapLane(w.k); }
     for (const b of T){ const lim = ahead ? ahead.x - GAP : 999; ahead = b;
       if (t < b.start){ b.x = Math.min(TX0, lim); continue; }
       if (!b.landed){ b.landed = t; b.v = CRUISE*1.3*pace; Lv.swat = t; knock(); if (!lm) for (let i=0;i<6;i++) Lv.parts.push({x:Math.max(6, b.x) + (i-2.5)*3, y:TRACK_Y + 7, vx:(i-2.5)*13, vy:-12-Math.random()*16, gr:90, t0:t, c:i%2 ? AB.wd0 : AB.pap2, life:.32}); }
-      while (b.q.length && t >= b.next){ const c = b.q.shift(); pluck(b, c, t); if (c[2] !== 2) b.next = Math.max(b.next, t - .03) + Math.max(PLUCK_MIN, PLUCK - b.out*.0012)/pace; }
+      let ic = 0; while (b.q.length && t >= b.next){ const c = b.q.shift(); pluck(b, c, t, c[2] === 2 && !lm ? ic++*.02 : 0, b.q.length ? 0 : b.run); if (c[2] !== 2) b.next = Math.max(b.next, t - .03) + Math.max(PLUCK_MIN, PLUCK - b.out*.0012)/pace; }
       const n = b.q.length, want = (b.left <= 0 && !n ? 0 : n > 1 ? 0 : n ? 24 : CRUISE)*pace;
       b.v += (want - b.v)*Math.min(1, dt*(want < b.v ? 20 : 11)); const x0 = b.x; let x1 = Math.max(x0, Math.min(TX1, x0 + b.v*dt, lim));
       if (b.left > 0) for (let c=0; c<Lv.lay.w; c++){ const cx = colX(c); if (cx <= x0 || cx > x1) continue; const got = pullColumn(Lv.G, c, b); if (!got.length) continue;
-        if (!b.q.length) b.next = Math.max(b.next, t); b.q.push(...got); x1 = cx; b.v = Math.min(b.v, 40*pace); break; }
+        if (!b.q.length) b.next = Math.max(b.next, t); b.q.push(...got); b.run = got.length; x1 = cx; b.v = Math.min(b.v, 40*pace); break; }
       b.roll += x1 - x0; b.x = x1;
       if (b.q.length || b.inflight) continue;
       if (b.left <= 0){ if (!b.full){ b.full = t; b.v = 0; } else if (t - b.full >= (lm ? 0 : .13)){ b.gone = true; bursts.push({x:Math.round(b.x), y:TRACK_Y, c:COL[b.c], t0:t, seed:Math.random()*6}); Lv.popX = b.x; Lv.joy = t; ballDone(); buzz(16); if (!lm) Lv.hold = t + .04; } continue; }
@@ -1878,9 +1908,8 @@ function startGame(el){
     else if (intro){ g.save(); g.beginPath(); g.rect(10, 32, 160, 144); g.clip();
       for (let r=0; r<h; r++){ const a = (h-1-r)*.026, k = (since - a)/.26; if (k <= 0) continue; const off2 = Math.round((1 - easeOutBack(Math.min(1,k)))*-18); g.drawImage(Lv.board, 0, by + r*s, W, s, 0, by + r*s + off2, W, s); }
       g.restore(); }
-    else { g.drawImage(Lv.board, 0, 0);
-      if (!lm) for (const c in Lv.jig){ const k = t - Lv.jig[c]; if (k > .07){ delete Lv.jig[c]; continue; } const x = bx + c*s;
-        g.drawImage(Lv.chrome, x, by, s, h*s + 1, x, by, s, h*s + 1); g.drawImage(Lv.board, x, by, s, h*s, x, by + 1, s, h*s); } }
+    else { const pk = t - Lv.punch, up = lm ? 0 : pk < .04 ? -Lv.punchBy : pk < .075 ? 1 - Lv.punchBy : 0; g.save(); if (up){ g.translate(0, up); g.drawImage(Lv.chrome, 6, 28, 168, 154, 6, 28, 168, 154); }   
+      g.drawImage(Lv.board, 0, 0); if (!lm) drawKnocks(t); g.restore(); }
     
     let hintK = -1, hintS = -1; if (mode === 'level' && !Lv.track.length && t - Lv.lastTap > (hard ? 9 : 5) && !Lv.end){ const m = bestMove(); if (m){ hintK = m.k; hintS = m.i;
       if (Math.floor(t*2)%2){ for (const [x,y] of reachCells(m.b)){ const [px,py] = cellXY(x,y); P(px-1,py-1,'#ffffff'); P(px+n,py-1,'#ffffff'); P(px-1,py+n,'#ffffff'); P(px+n,py+n,'#ffffff'); } } } }
@@ -1889,13 +1918,18 @@ function startGame(el){
     else if (t - (Lv.full||-9) < .3) R(8, 185, 164, 2, AB.alert[1]);
     const fw = Math.round(156*clamp(Lv.flow, 0, 1)); if (fw > 0){ R(12, 202, fw, 1, fv ? '#ffc4e6' : AB.gold[0]); R(12, 203, fw, 1, fv ? '#ff9ad5' : AB.gold[1]); if (fw < 155) R(11 + fw, 201, 2, 4, AB.pap0); }
     
-    Lv.fl = Lv.fl.filter(f => { const a = t - f.t0, k = a/f.dur, fx = Math.round(f.b.x), fy = TRACK_Y - 5; if (k >= 1){ arrive(f, t); return false; }
-      const tug = Math.min(1, a/.05), e = Math.pow(Math.max(0, (k - .16)/.84), 1.9), ex = Math.pow(e, .8), cx = f.x0 + (n >> 1), x = Math.round(cx + (fx - cx)*ex + Math.sin(e*Math.PI)*f.sway), y = Math.round(f.y0 + (fy - f.y0)*e), sz = f.knot ? Math.max(2, n - 2) : Math.max(3, Math.round(n - e*(n - 3))), hf = sz >> 1;
-      if (!lm && k < .8) line(x, y + sz, fx, fy, mix(COL[f.c], AB.ink1, .35));
-      if (e > .15 && !lm){ R(x - (hf >> 1), y - 3, Math.max(1, hf), 2, mix(COL[f.c], AB.ink1, .3)); }
-      if (tug < 1) R(x - hf - 1, y - 1, sz + 2, sz + 2, '#ffffff'); else { R(x - hf, y, sz, sz, COL[f.c]); R(x - hf, y, sz - 1, 1, lite(COL[f.c], .5)); P(x - hf, y, '#ffffff'); }
-      return true; });
-    Lv.parts = Lv.parts.filter(p => t - p.t0 < p.life); for (const p of Lv.parts){ const a = t - p.t0; if (a >= 0) P(Math.round(p.x + p.vx*a), Math.round(p.y + p.vy*a + (p.gr || 220)*a*a), p.c); }
+    for (const h of Lv.hits) if (!h.on && t >= h.t0){ h.on = 1; strike(h, t); }
+    const wait0 = lm ? 0 : SHOT + POP;
+    Lv.fl = Lv.fl.filter(f => { const a = t - f.t0, k = (a - wait0)/f.dur, fx = Math.round(f.b.x), fy = TRACK_Y - 5; if (k >= 1){ arrive(f, t); return false; }
+      const col = COL[f.c], cx = f.x0 + (n >> 1);
+      if (k < 0){ if (a < SHOT){ const q = Math.min(1, (a + .008)/SHOT), tx = Math.round(fx + (cx - fx)*q), ty = Math.round(fy + (f.y0 + n - fy)*q); if (!f.knot){ stitchD(f.x0, f.y0, {c:f.c, hp:1}, n); } line(tx, ty, fx, fy, lite(col,.3)); R(tx - 1, ty - 1, 2, 2, '#ffffff'); }
+        else line(cx, f.y0 + n, fx, fy, lite(col, a < SHOT + .03 ? .6 : .15)); return true; }
+      const e = Math.pow(k, 1.9), x = Math.round(cx + (fx - cx)*Math.pow(e, .8) + Math.sin(e*Math.PI)*f.sway), y = Math.round(f.y0 + (fy - f.y0)*e), sz = f.knot ? Math.max(2, n - 2) : Math.max(3, Math.round(n - e*(n - 3))), hf = sz >> 1, long = lm ? 0 : Math.min(3, Math.round(e*5));
+      if (!lm && k < .8) line(x, y + sz, fx, fy, mix(col, AB.ink1, .35));
+      if (e > .15 && !lm) R(x - (hf >> 1), y - 3 - long, Math.max(1, hf), 3, mix(col, AB.ink1, .3));
+      R(x - hf, y - long, sz, sz + long, col); R(x - hf, y - long, sz - 1, 1, lite(col, .5)); P(x - hf, y - long, '#ffffff'); return true; });
+    Lv.parts = Lv.parts.filter(p => t - p.t0 < p.life); for (const p of Lv.parts){ const a = t - p.t0; if (a < 0) continue; const x = Math.round(p.x + p.vx*a), y = Math.round(p.y + p.vy*a + (p.gr || 220)*a*a); if (p.s && a < p.life*.65) R(x, y, 2, 2, p.c); else P(x, y, p.c); }
+    if (!lm && !Lv.knit) drawHits(t); Lv.hits = Lv.hits.filter(h => t - h.t0 < .13);
     
     const run = Lv.catRun, swat = t - Lv.swat < .2 && !run, nearFull = Lv.basket.length >= Lv.cap - 1, joy = t - Lv.joy;
     let pose = run ? 'walk' : 'sit', eyes = run || Lv.track.length ? 'open' : (t%4.2) < .14 ? 'blink' : 'happy', ears = null, jy = 0, face = Lv.catFace === -1 ? -1 : 1;
@@ -1906,7 +1940,7 @@ function startGame(el){
     else if (!run && (hintK >= 0 || hintS >= 0)){ eyes = 'open'; face = (hintK >= 0 ? Lv.lx[hintK] : Lv.slots[hintS]) < Lv.catX ? -1 : 1; }
     drawCatAt(Math.round(Lv.catX), 201 - jy, pose, t, {face, run:1, eyes, ears, blush: eyes === 'happy', paw: swat && !fail ? 'swat' : null, tag:'lv'});
     
-    for (let i=Lv.track.length-1;i>=0;i--){ const b = Lv.track[i]; if (t < b.start) continue; const fat = Math.round(3 * (1 - b.disp/b.of)), hit = t - b.bump < .035, sq = t - b.landed < .06 && !lm ? 1 : 0, sw = b.full ? 1 + Math.round(Math.min(1, (t - b.full)/.13)*2) : 0;
+    for (let i=Lv.track.length-1;i>=0;i--){ const b = Lv.track[i]; if (t < b.start) continue; const fat = Math.round(3 * (1 - b.disp/b.of)), hit = t - b.bump < .035, sq = (t - b.landed < .06 || hit) && !lm && !b.full ? 1 : 0, sw = b.full ? 1 + Math.round(Math.min(1, (t - b.full)/.13)*2) : 0;
       if (fv && !lm && Math.random() < .3) Lv.parts.push({x:b.x - 8, y:TRACK_Y - 3 + Math.random()*6, vx:-30, vy:-10, t0:t, c:COL[b.c], life:.3});
       ballAt(Math.max(5, b.x), TRACK_Y + (hit && !lm ? 1 : 0), 9 + fat + (lm ? 0 : sw), b.c, b.full ? null : b.disp, {spin: Math.floor(b.roll/4), sq});
       if (b.full && !lm && t - b.full > .09) disc(Math.round(b.x), TRACK_Y, 9 + fat + sw - 2, '#ffffff'); }
