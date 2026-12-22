@@ -2165,11 +2165,15 @@ function startGame(el){
     drawItem(id, X, Y); if (over) settle = null; }
   
   const ARROW = [".....w", "....ww", "...www", "..wwww", ".wwwww", "wwwwww"], ARROW_UP = ARROW.slice().reverse();
-  function arrowsD(id, pos, t, k){ const f = MOVE[id].fp, cu = (f[0]+f[2])/2 + pos[0], cv = (f[1]+f[3])/2 + pos[1], m = 4, b = less() ? 0 : Math.round(Math.abs(Math.sin(t*5))*1.4), s = less() ? 0 : Math.round((1 - easeOutBack(clamp(k, 0, 1)))*-6);
-    [[f[2]+pos[0]+m, cv, 1, 1], [f[0]+pos[0]-m, cv, -1, -1], [cu, f[3]+pos[1]+m, -1, 1], [cu, f[1]+pos[1]-m, 1, -1]].forEach(([u, v, dx, dy]) => { const [x, y] = SD(u, v, 0), q = b + s, X = clamp(Math.round(x) + dx*q*2, 8, 172) - 3, Y = Math.round(y) + dy*q - 3;
-      obF(X, Y, 6, 6, () => spr(dy > 0 ? ARROW : ARROW_UP, {w:AB.gold[1]}, X, Y, dx < 0), 'arr', 'ARR' + dx + dy); }); }
-  function drawPoke(t){ const id = held && held.moved ? null : held && !held.soft ? held.id : decoOn && bubble && MOVE[bubble.id] && built()[bubble.id] ? ((bubbleGeo() || {}).tail === 'down' ? bubble.id : null) : poke && t >= poke.t0 && t < poke.t0 + poke.d ? poke.id : null; if (!id || !movables().includes(id)) return;
-    const t0 = held ? held.t0 : decoOn && bubble && bubble.id === id ? bubble.t0 : poke.t0; arrowsD(id, offLive(id), t, (t - t0)/.16); }
+  const arrowSpots = (id, pos) => { const f = MOVE[id].fp, cu = (f[0]+f[2])/2 + pos[0], cv = (f[1]+f[3])/2 + pos[1], m = 4;
+    return [[f[2]+pos[0]+m, cv, 1, 1], [f[0]+pos[0]-m, cv, -1, -1], [cu, f[3]+pos[1]+m, -1, 1], [cu, f[1]+pos[1]-m, 1, -1]].map(([u, v, dx, dy]) => { const [x, y] = SD(u, v, 0); return [Math.round(x), Math.round(y), dx, dy]; }); };
+  function arrowsD(id, pos, t, k){ const q = (less() ? 0 : Math.round(Math.abs(Math.sin(t*5))*1.4)) + (less() ? 0 : Math.round((1 - easeOutBack(clamp(k, 0, 1)))*-6));
+    for (const [x, y, dx, dy] of arrowSpots(id, pos)){ const X = clamp(x + dx*q*2, 8, 172) - 3, Y = y + dy*q - 3;
+      obF(X, Y, 6, 6, () => spr(dy > 0 ? ARROW : ARROW_UP, {w:AB.gold[1]}, X, Y, dx < 0), 'arr', 'ARR' + dx + dy); } }
+  
+  const bubMover = () => { const m = bubble && moverOf(bubble.id); return m && MOVE[m] && movables().includes(m) ? m : null; };
+  function drawPoke(t){ if (held && held.moved) return; const bm = bubMover(), id = held && !held.soft ? held.id : bm || (!bubble && poke && t >= poke.t0 && t < poke.t0 + poke.d ? poke.id : null); if (!id || !movables().includes(id)) return;
+    arrowsD(id, offLive(id), t, (t - (held ? held.t0 : bm === id ? bubble.a0 || bubble.t0 : poke.t0))/.16); }
   
   const DEMO = {in:.35, grab:.6, go:1.4, stay:1.75, back:2.45, end:2.8};
   function demoPick(){ const c = catOf(), seat = moverOf(c.on), all = movables().filter(id => !MOVE[id].flat), last = area().tasks.map(k => k.id).filter(id => built()[id] && all.includes(id)).reverse(); let sit = null;
@@ -2178,7 +2182,7 @@ function startGame(el){
         const sc = 60 + n*2 - Math.hypot((f[0]+f[2])/2 + du + a*n - 20, (f[1]+f[3])/2 + dv + b*n - 20); if (sc > bs){ bs = sc; best = {id, from:[du, dv], by:[a*n, b*n]}; } }
       if (best){ if (id !== seat) return best; if (!sit) sit = best; } }
     return sit; }
-  function stepDemo(t){ if (UNDER || mode !== 'home' || tab !== 'home' || S.seen.drag || held || settle || decoOn || starFly || hov || t - trans < 1){ if (demo){ demo = null; idleT = t; } return; }
+  function stepDemo(t){ if (UNDER || mode !== 'home' || tab !== 'home' || S.seen.drag || held || settle || decoOn || bubble || starFly || hov || t - trans < 1){ if (demo){ demo = null; idleT = t; } return; }
     if (!demo){ if (t - idleT < (demoN ? Math.min(20, 3 + demoN*2) : S.lvl ? 1.8 : 3.5)) return; const d = demoPick(); if (!d){ idleT = t; return; } demo = Object.assign(d, {t0:t, pos:d.from, lift:0}); }
     const k = t - demo.t0, D = DEMO, ease = q => q*q*(3 - 2*q); if (k > D.end + .3){ demo = null; demoN++; idleT = t; return; }
     const m = less() ? 0 : k < D.grab ? 0 : k < D.go ? ease((k - D.grab)/(D.go - D.grab)) : k < D.stay ? 1 : k < D.back ? 1 - ease((k - D.stay)/(D.back - D.stay)) : 0;
@@ -2260,6 +2264,7 @@ function startGame(el){
     const gi = uiRound(17 + wig, 70, 11, 'paper', {off: !gr}); if (!gr) g.globalAlpha = .45; iconAt('gift', gi.cx - 6, gi.cy - 6); g.globalAlpha = 1;
     if (gr) ob(24 + wig, 58, 6, 6, () => disc(27 + wig, 61, 2, AB.alert[1]), 'gdot', 'GD');
     const br = uiRound(163, 70, 11, decoOn ? 'gold' : 'paper'); iconAt('brush', br.cx - 6, br.cy - 6);
+    if (bubble && !decoOn && !UNDER && !(held && held.moved)) drawBubble(t);
     if (decoOn){ drawDeco(t); const d = uiBtn(50, 236, 80, 38, 'go', {shine:1}); markOn('check', d.cx - 8, d.cy - 6, AB.go[1]); }
     else { playBtn(6, 236);
       const dn = doneN(), na = affordable(), tb = uiBtn(121, 236, 53, 38, 'build');
@@ -2277,7 +2282,8 @@ function startGame(el){
   function overMiso(x, y){ const [cx, cy] = catXY(), ry = y - ROOM_DY; return Math.abs(x - cx) < 12 && ry > cy - 30 && ry < cy + 3; }
   
   function pickTarget(x, y){ if (overMiso(x, y)) return 'miso'; const own = built(), rx = Math.round(x), ry = Math.round(y) - ROOM_DY;
-    for (const id of FIXED){ if (!own[id]) continue; const [ox, oy] = scrOf(offOf(id)), lx = rx - ox, ly = ry - oy; if (lx >= 0 && ly >= 0 && lx < W && ly < H && maskOf(id)[ly*W + lx]) return id; }
+    for (const r of [0, 3, 6]) for (const id of FIXED){ if (!own[id] || (r > 3 && id !== 'lights')) continue; const [ox, oy] = scrOf(offOf(id)), m = maskOf(id);   
+      for (let a=-r;a<=r;a+=r||1) for (let b=-r;b<=r;b+=r||1){ const lx = rx - ox + a, ly = ry - oy + b; if (lx >= 0 && ly >= 0 && lx < W && ly < H && m[ly*W + lx]) return id; } }
     return null; }
   const decoTargets = () => [...area().tasks.filter(k => built()[k.id] && DECO[k.id]).map(k => k.id), 'walls', 'floor', 'miso'];
   
@@ -2311,10 +2317,15 @@ function startGame(el){
       placed.push({id, x:best.x, y:best.y, ax: clamp(best.x, b.x0, b.x1), ay: clamp(best.y, b.y0, b.y1), tail: !sp}); }
     pinKey = key; return pinCache = placed; }
   
+  const lap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]))*Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   function bubbleGeo(){ if (!bubble) return null; const id = bubble.id, opts = optsOf(id); if (!opts) return null;
-    const w = opts.length*20 + 8, h = 28, b = targetBox(id), mid = (b.x0 + b.x1)/2, x = Math.round(clamp(mid - w/2, 4, 176 - w));
-    let y, tail; if (b.y0 - 7 - h >= 56){ y = b.y0 - 7 - h; tail = 'down'; } else if (b.y1 + 7 + h <= 228){ y = b.y1 + 7; tail = 'up'; } else { y = 228 - h; tail = null; }
-    return {id, opts, x, y: Math.round(y), w, h, tail, tx: clamp(Math.round(mid), x + 7, x + w - 8)}; }
+    const w = opts.length*20 + 8, h = 28, b = targetBox(id), mid = (b.x0 + b.x1)/2, up = liftOf(id), y0 = b.y0 + up, y1 = b.y1 + up, bm = bubMover();   
+    const A = bm ? arrowSpots(bm, offOf(bm)).map(([x, y]) => [clamp(x, 8, 172) - 7, y - 6 + ROOM_DY, clamp(x, 8, 172) + 7, y + 6 + ROOM_DY]) : [];
+    const cx = clamp(mid - w/2, 4, 176 - w), inX = r => r[2] > cx - 1 && r[0] < cx + w + 1, top = Math.min(y0, ...A.filter(inX).map(r => r[1] + 3)), bot = Math.max(y1, ...A.filter(inX).map(r => r[3] - 3));
+    const avoid = [[b.x0 + 2, y0 + 2, b.x1 - 2, y1 - 2], ...A, [4, 57, 30, 84], [150, 57, 176, 84]], cat = targetBox('miso'), face = id === 'miso' ? null : [cat.x0, cat.y0, cat.x1, cat.y1];
+    let best = null; for (const [x, y, tail] of [[cx, top - 7 - h, 'down'], [cx, bot + 7, 'up'], [cx, 228 - h, null]]){
+      if (y < 54 || y + h > 229) continue; const n = avoid.reduce((m, r) => m + lap([x, y, x + w, y + h], r), 0) + (face ? lap([x, y, x + w, y + h], face)*.2 : 0) + (tail ? 0 : 400); if (!best || n < best.n) best = {x: Math.round(x), y: Math.round(y), tail, n}; if (!n) break; }
+    return {id, opts, x:best.x, y:best.y, w, h, tail:best.tail, over:best.n, tx: clamp(Math.round(mid), best.x + 7, best.x + w - 8)}; }
   
   const MINI_BRUSH = ["......WW", ".....WWw", "....WWw.", "...kk...", "..kk....", ".pp.....", "ppp.....", "pp......"];
   function pinD(p, sel, blink){ const role = sel ? 'gold' : 'paper';
@@ -2325,13 +2336,14 @@ function startGame(el){
     
     if (!less()) roomOrder('').forEach((id, i) => { const k = (t - decoT - i*.07)/.45; if (k < 0 || k >= 1) return; const f = MOVE[id].fp, [du, dv] = placeOf(id), [x, y] = SD((f[0]+f[2])/2 + du, (f[1]+f[3])/2 + dv, MOVE[id].flat ? 1 : 8), cy = y + ROOM_DY, r = [1,2,3,2,1][Math.floor(k*5)];
       for (let j=-r;j<=r;j++){ P(x + j, cy, AB.pap0); P(x, cy + j, AB.pap0); } P(x, cy, AB.gold[0]); });
-    const bg = bubbleGeo();
-    if (!bg){ const blink = Math.floor(t*3)%2; for (const p of pinLayout()) pinD(p, false, blink); return; }
+    if (bubble) drawBubble(t); else { const blink = Math.floor(t*3)%2; for (const p of pinLayout()) pinD(p, false, blink); } }
+  
+  function drawBubble(t){ const bg = bubbleGeo(); if (!bg) return;
     const pk = clamp((t - bubble.t0)/.2, 0, 1), po = less() ? 0 : Math.round((1 - easeOutBack(pk))*(bg.tail === 'up' ? -8 : 8)), {x, w, h, tx} = bg, y = bg.y + po;
     const cur = bg.id === 'miso' ? Math.max(0, ACC.indexOf(S.acc)) : (deco()[bg.id] || 0);
     obF(x, y, w, h, () => { rr(x, y, w, h, 5, AB.pap3); rr(x, y, w, h - 2, 5, AB.pap1); R(x + 4, y + 1, w - 8, 1, AB.pap0);
       if (bg.tail === 'up'){ R(tx - 2, y - 2, 5, 2, AB.pap1); P(tx, y - 3, AB.pap1); } else if (bg.tail === 'down'){ R(tx - 2, y + h, 5, 2, AB.pap3); P(tx, y + h + 2, AB.pap3); } }, 'pick' + w + bg.tail + (tx - x));
-    bg.opts.forEach((o, i) => { const cx = x + 14 + i*20, sel = i === cur, pr = pressedIn(cx - 9, bg.y + 3, 18, 20) ? 1 : 0, yy = y + 13 - (sel ? 1 : 0) + pr;
+    bg.opts.forEach((o, i) => { const cx = x + 14 + i*20, sel = i === cur, pr = pressedIn(bg.x + 5 + i*20, bg.y + 3, 18, 20) ? 1 : 0, yy = y + 13 - (sel ? 1 : 0) + pr;
       if (bg.id === 'miso'){ ob(cx - 8, yy - 8, 17, 17, () => disc(cx, yy, 8, sel ? AB.gold[0] : AB.pap0), 'accsw', 'AS' + (sel ? 1 : 0));
         if (!o){ for (let j=0;j<5;j++){ P(cx - 2 + j, yy - 2 + j, AB.ink4); P(cx + 2 - j, yy - 2 + j, AB.ink4); } }
         else if (o==='bow'){ disc(cx-3,yy,2,PD.pink); disc(cx+3,yy,2,PD.pink); disc(cx,yy,1,shade(PD.pink,.8)); }
@@ -2344,10 +2356,9 @@ function startGame(el){
     save(); RC.sfx.pop(); toneIn(523*Math.pow(2, i*4/12), .02, .08, .03, 'triangle'); buzz(10); react(i ? 'heart' : 'star');
     const b = targetBox(id); bursts.push({x:(b.x0 + b.x1)/2, y:b.y0 - ROOM_DY + 10, t0:t, c: id === 'miso' ? PD.pink : opts[i]}); roomBump = t; }
   
-  function decoTap(x, y){ const t = now(), bg = bubbleGeo();
-    if (bg){ for (let i=0;i<bg.opts.length;i++) if (Math.hypot(x - (bg.x + 14 + i*20), y - (bg.y + 13)) < 10){ pickColour(bg.id, i); return; }
-      if (inR(x, y, bg.x, bg.y, bg.w, bg.h)) return; }
-    else { let best = null, bd = 11; for (const p of pinLayout()){ const d = Math.hypot(x - p.x, y - p.y); if (d < bd){ bd = d; best = p; } } if (best){ bubble = {id:best.id, t0:t}; RC.sfx.tick(); return; } }
+  function bubbleTap(x, y){ const bg = bubbleGeo(); if (!bg) return false; for (let i=0;i<bg.opts.length;i++) if (Math.hypot(x - (bg.x + 14 + i*20), y - (bg.y + 13)) < 10){ pickColour(bg.id, i); return true; }
+    return inR(x, y, bg.x, bg.y, bg.w, bg.h); }
+  function decoTap(x, y){ const t = now(); if (!bubble){ let best = null, bd = 11; for (const p of pinLayout()){ const d = Math.hypot(x - p.x, y - p.y); if (d < bd){ bd = d; best = p; } } if (best){ bubble = {id:best.id, t0:t}; RC.sfx.tick(); return; } }
     const id = y > 50 && y < 228 ? pickTarget(x, y) : null; if (id){ if (!bubble || bubble.id !== id){ bubble = {id, t0:t}; RC.sfx.tick(); } } else bubble = null; }
 
   
@@ -2459,7 +2470,7 @@ function startGame(el){
     
     idleT = now(); demo = null; poke = null; hov = null;
     if (mode === 'home' && tab === 'home' && !press.btn && !starFly && !held && !(settle && settle.drop) && y > 50 && y < 228){ settle = null;
-      const bg = decoOn ? bubbleGeo() : null, onPin = decoOn && !bg && pinLayout().some(p => Math.hypot(x - p.x, y - p.y) < 11);
+      const bg = bubbleGeo(), onPin = decoOn && !bg && pinLayout().some(p => Math.hypot(x - p.x, y - p.y) < 11);
       if (!onPin && !(bg && inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8))){ const soft = overMiso(x, y), seat = moverOf(catOf().on), id = soft ? (movables().includes(seat) ? seat : null) : pickAt(x, y);
         if (id){ const [du, dv] = placeOf(id); held = {id, soft, pid:e.pointerId, x0:x, y0:y, du0:du, dv0:dv, du, dv, to:[du, dv], moved:false, t0:now(), tickT:0}; try { el.setPointerCapture(e.pointerId); } catch(err){} if (!soft){ toneIn(440, 0, .05, .035, 'triangle'); toneIn(659, .04, .05, .025, 'triangle'); buzz(8); } } } }
     if (mode !== 'level') return;
@@ -2468,7 +2479,7 @@ function startGame(el){
   
   el.addEventListener('touchstart', e => { if (held && e.cancelable) e.preventDefault(); }, {passive:false});
   
-  function hover(x, y){ const on = mode === 'home' && tab === 'home' && !starFly && y > 50 && y < 228 && !BTN.some(([a,b,w,h]) => inR(x, y, a, b, w, h)), bg = on && decoOn ? bubbleGeo() : null, pin = on && decoOn && (bg ? inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8) : pinLayout().some(p => Math.hypot(x - p.x, y - p.y) < 11));
+  function hover(x, y){ const on = mode === 'home' && tab === 'home' && !starFly && y > 50 && y < 228 && !BTN.some(([a,b,w,h]) => inR(x, y, a, b, w, h)), bg = on ? bubbleGeo() : null, pin = on && (bg ? inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8) : decoOn && pinLayout().some(p => Math.hypot(x - p.x, y - p.y) < 11));
     const h = !on || pin ? null : overMiso(x, y) ? 'miso' : pickAt(x, y); if (h !== hov){ hov = h; if (h) idleT = now(); } setCursor(h && h !== 'miso' ? 'grab' : ''); }
   const setCursor = c => { if (api.c.style.cursor !== c) api.c.style.cursor = c; };
   el.addEventListener('pointerleave', () => { hov = null; });
@@ -2477,8 +2488,9 @@ function startGame(el){
     const [du, dv] = inWalls(held.id, held.du0 + Math.round((dx/2 + dy)/2), held.dv0 + Math.round((dy - dx/2)/2));
     if (du !== held.du || dv !== held.dv){ held.du = du; held.dv = dv; held.to = landing(held.id, du, dv); const tt = now(); if (tt - held.tickT > .06){ held.tickT = tt; toneIn(held.to ? 880 : 247, 0, .02, .012, 'triangle'); } } });
   function dropHeld(){ const h = held; held = null; setCursor(''); if (!h) return; const t = now(), at0 = [h.du0, h.dv0], from = [h.du, h.dv];
-    if (!h.moved){ settle = {id:h.id, hop:1, pos:at0, lift:5, t0:t}; poke = {id:h.id, t0:h.t0, d:1.7};   
-      if (decoOn && DECO[h.id] && built()[h.id]){ bubble = {id:h.id, t0:t}; RC.sfx.tick(); } else { bubble = null; toneIn(392, 0, .05, .03, 'triangle'); } return; }
+    if (!h.moved){ settle = {id:h.id, hop:1, pos:at0, lift:5, t0:t};   
+      const tid = DECO[h.id] ? h.id : h.id === 'crates' && pickTarget(h.x0, h.y0) === 'photo' ? 'photo' : null, again = !decoOn && tid && bubble && bubble.id === tid;
+      bubble = tid && !again ? {id:tid, t0:t, a0:h.t0} : null; poke = tid ? null : {id:h.id, t0:h.t0, d:1.7}; if (bubble) RC.sfx.tick(); else toneIn(392, 0, .05, .03, 'triangle'); return; }
     const to = h.to && !h.cancel ? h.to : at0; settle = {id:h.id, from, to, pos:from, lift:5, t0:t};
     if (to !== at0 && (to[0] !== at0[0] || to[1] !== at0[1])){ const pl = S.place[area().id] || (S.place[area().id] = {}); pl[h.id] = to; S.seen.drag = 1; save();
       toneIn(110, .02, .1, .09, 'sine'); toneIn(165, .03, .06, .04, 'triangle'); buzz(15);
@@ -2506,6 +2518,8 @@ function startGame(el){
       if (Math.hypot(x-90, y-224) < 15){ if (confirmReset && now() - confirmReset < 3){ S = fresh(); save(); roomKey = ''; mode = 'home'; tab = 'home'; confirmReset = 0; shown = null; flights = []; } else { confirmReset = now(); toneIn(147, 0, .12, .06, 'sine'); buzz(20); } } return; }
     
     if (starFly) return;
+    if (bubble && bubbleTap(x, y)) return;
+    const open = !decoOn && bubble; if (open) bubble = null;   
     if (Math.hypot(x-165, y-15) < 15){ mode = 'settings'; return; }
     if (y >= 276){ const nt = x < 60 ? 'album' : x < 120 ? 'home' : 'road'; if (nt !== tab){ if (!less()){ tabSnap = off(W,H); tabSnap.getContext('2d').drawImage(api.c, 0, 0); } tabT = now(); tab = nt; decoOn = false; bubble = null; RC.sfx.tick(); buzz(8); } return; }
     if (tab === 'road'){ const [cx, cy] = roadPos(S.lvl); if (inR(x,y,35,228,110,46) || Math.hypot(x-cx, y-cy) < 18) mode = 'pre'; return; }
@@ -2515,7 +2529,8 @@ function startGame(el){
     if (Math.hypot(x-17, y-70) < 15){ if (giftReady()){ S.gift = today(); S.stars += 1; save(); RC.sfx.chime(); buzz(10); react('star'); bursts.push({x:17, y:70 - ROOM_DY, t0:now()}); flyStar(17, 70, .1); } else { react('!'); toneIn(147, 0, .12, .06, 'sine'); } return; }
     if (inR(x,y,6,228,112,46)){ mode = 'pre'; return; }
     if (inR(x,y,119,228,60,46) || inR(x,y,16,32,150,17)){ mode = 'tasks'; return; }
-    if (y < 228 && y > 50){ react('heart'); RC.sfx.meow(1.1); buzz(6); } });
+    if (y < 228 && y > 50){ const id = pickTarget(x, y); if (id && id !== 'miso' && !(open && open.id === id)){ bubble = {id, t0:t}; RC.sfx.tick(); buzz(6); return; }   
+      if (open && id !== 'miso') return; react('heart'); RC.sfx.meow(1.1); buzz(6); } });
   el.addEventListener('pointercancel', e => { if (held && e.pointerId !== held.pid) return; press = null; if (held){ held.cancel = true; if (held.soft && !held.moved) held = null; else { held.moved = true; dropHeld(); } } });
   el.addEventListener('contextmenu', e => e.preventDefault());
   function tick(ts){ clock = Math.max(clock, (ts > 0 ? ts : performance.now())/1000); api.redraw(); if (G.after) G.after(api.c); }
@@ -2527,7 +2542,7 @@ function startGame(el){
     pace(v){ if (v){ S.prefs.pace = v; save(); } return S.prefs.pace || 1; },
     win(){ if (mode !== 'level' || !Lv) return; Lv.G.forEach((row,y) => row.forEach((c,x) => { if (c) Lv.G[y][x] = null; })); Lv.done = Lv.total; Lv.fl = []; Lv.track = []; Lv.moves = []; Lv.wait = null; drawBoard(); },
     reset(){ S = fresh(); save(); mode = 'home'; tab = 'home'; Lv = null; roomKey = ''; shown = null; decoOn = false; bubble = null; demo = null; demoN = 0; poke = null; idleT = now(); },
-    get state(){ return {S, mode, tab, Lv, decoOn, bubble, held, settle, demo, poke, hov, music: {on: BGM.on, tune: BGM.tune}}; }, pickAt: (x, y) => pickAt(x, y), fits: (id, du, dv) => fits(id, du, dv), pins: () => pinLayout(), bubbleAt: () => bubbleGeo(), bgm: BGM, anchor: id => anchorXY(id), setMode(v){ mode = v; }, startLevel, tapLane, tapSlot, levelOf, dealOf, fastReach, makeGrid, pullAll, layoutOf, best: () => bestMove(),
+    get state(){ return {S, mode, tab, Lv, decoOn, bubble, held, settle, demo, poke, hov, music: {on: BGM.on, tune: BGM.tune}}; }, pickAt: (x, y) => pickAt(x, y), fits: (id, du, dv) => fits(id, du, dv), pins: () => pinLayout(), bubbleAt: () => bubbleGeo(), arrowsAt: () => { const m = bubMover(); return m ? arrowSpots(m, offOf(m)).map(([x, y]) => [x, y + ROOM_DY]) : []; }, boxOf: id => targetBox(id), open(id){ bubble = id ? {id, t0:now()} : null; }, bgm: BGM, anchor: id => anchorXY(id), setMode(v){ mode = v; }, startLevel, tapLane, tapSlot, levelOf, dealOf, fastReach, makeGrid, pullAll, layoutOf, best: () => bestMove(),
   };
   if (document.getElementById('dev')) window.debugYarn = G; return G;
 }
