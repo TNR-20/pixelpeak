@@ -1369,6 +1369,120 @@ const DEALS = {
 };
 
 
+const hash2 = (a,b) => ((a*73856093) ^ (b*19349663)) >>> 0;
+const inRoomSun = {day:1, dawn:1, dusk:1};
+
+
+
+const disk = (x, z, cx, cz, r, rz) => ((x-cx)/r)**2 + ((z-cz)/(rz||r))**2 <= 1;
+const WINS = {
+  cross:{x:[26,58], z:[22,52], sill:[15,18], at:(x,z) => x<=27 || z>=51 ? 1 : x>=57 || z<=23 ? 3 : x===42 ? 3 : x===41 || z===37 ? 1 : 2},
+  wide:{x:[16,68], z:[23,51], sill:[10,28], at:(x,z) => x<=17 || z>=50 ? 1 : x>=67 || z<=24 ? 3 : x===34 || x===51 ? 3 : x===33 || x===50 ? 1 : 2},
+  arch:{x:[27,57], z:[22,57], sill:[15,18], at:(x,z) => { const o = z<=42 ? 1 : disk(x,z,42,42,15.6,15), i = Math.abs(x-42)<=13 && z>=24 && (z<=42 || disk(x,z,42,42,13.4,12.8)); if (!o) return 0; if (!i) return x>50 || z<24 ? 3 : 1; return x===42 || z===41 ? 1 : 2; }},
+  gothic:{x:[27,57], z:[22,57], sill:[15,18], frame:'#7a4e36', at:(x,z) => { const w = z<=36 ? 15 : 15*(1 - Math.pow((z-36)/21, 1.9)), d = w - Math.abs(x-42); if (d < 0) return 0; if (d < 2 || z<24) return x>48 || z<24 ? 3 : 1; return x===42 || z===36 || (z>36 && Math.abs(Math.abs(x-42) - (z-36)*.62) < .5) ? 1 : 2; }},
+  round:{x:[26,58], z:[22,54], sill:[15,18], at:(x,z) => !disk(x,z,42,38,16) ? 0 : !disk(x,z,42,38,13) ? ((x-42)+(38-z) > 3 ? 3 : 1) : x===42 || z===38 ? 1 : 2},
+  half:{x:[20,64], z:[23,52], sill:[12.5,23], frame:'#c9a06a', at:(x,z) => { if (!disk(x,z,42,23,22,28.6)) return 0; if (z<25 || !disk(x,z,42,23,20,26)) return z<25 || x>52 ? 3 : 1; const r = Math.hypot((x-42)/20, (z-23)/26), a = Math.atan2((z-23)/26, (x-42)/20); return Math.abs(r - .42) < .035 || (r > .42 && [Math.PI/4, Math.PI/2, Math.PI*3/4].some(q => Math.abs(a-q)*r*20 < .6)) ? 1 : 2; }},
+  cloud:{x:[22,62], z:[23,54], sill:[13,22], at:(x,z) => { const u = q => disk(x,z,31,32,9.5-q) || disk(x,z,41,40,13-q) || disk(x,z,53,33,9.5-q) || (Math.abs(x-42) < 14 && z < 34 && z > 22+q); return z<23 || !u(0) ? 0 : z<25 || !u(2.2) ? (z<25 || x>54 ? 3 : 1) : 2; }},
+};
+let WINK = 'cross', WINTOP = 99;   
+const glassOn = (x, y) => { const w = WINS[WINK], z = TOPD(x) - y; return x >= w.x[0] && x <= w.x[1] && z >= w.z[0] && z <= w.z[1] && z < WINTOP && w.at(x, z) === 2; };
+
+
+const inTri2 = (x, z, cx, z0, h, w) => z >= z0 && z <= z0 + h && Math.abs(x-cx) <= w*(1 - (z-z0)/h);
+const VIEWS = {
+  city:(x,z,y,ph) => viewD(x, y, {id:'fr', key:3}, ph),
+  
+  sea:(x,z) => { const surf = 28 + Math.round(Math.sin(x*.35)*1.1); if (z < surf-1) return hash2(x,z)%11===0 ? '#e4c890' : '#f4dfb2'; if (z <= surf) return '#ffffff';
+    if (inTri2(x,z,59,39,8,4.4) && x!==59) return x<59 ? '#fffdf6' : '#e2604b'; if (x===59 && z>=38 && z<=48) return '#7a5a44'; if ((z===37||z===38) && Math.abs(x-59) <= 6-(38-z)*1.5) return '#8a4a3a';
+    if (disk(x,z,25,37,7,3.4) && z>=37) return z>38 ? '#7cb56c' : '#5f9a5c';
+    if (z < 38){ const far = z > 35; return hash2(x>>2, z)%6===0 ? (far ? '#a4dcea' : '#7cc6de') : far ? '#63b4d2' : z > 31 ? '#469dc4' : '#59b0cf'; }
+    if (disk(x,z,43,45,5,1.7) || disk(x,z,40,46.4,3,1.6)) return '#ffffff'; return z > 45 ? '#8fd0ec' : z > 41 ? '#aee0f2' : '#cdeef6'; },
+  
+  hills:(x,z) => { const near = 29 + Math.sin(x*.24 + 2)*2.6, far = 34 + Math.sin(x*.19)*3.4; if (z < near) return (Math.floor(x + z*2)%9) < 2 ? '#6ea85a' : '#83bb68';
+    { const a = Math.abs(x-49), b = Math.abs(z-37); if (a===b && a < 5) return a ? '#c8604a' : '#8a4a3a'; } if (z >= 30 && z <= 38 && Math.abs(x-49) <= 2.6 - (z-30)*.12) return x>49 ? '#e6d8c2' : '#fffaf0';
+    if (z < far) return '#a9d08c'; if (disk(x,z,35,42,4.2)) return '#fff6cf'; if (disk(x,z,35,42,6)) return '#fde3b0'; return z > 48 ? '#f7c9a4' : z > 41 ? '#fad9b4' : '#fdeacb'; },
+  
+  autumn:(x,z) => { if (z < 27) return hash2(x,z)%5===0 ? '#d98a3c' : '#a8743e'; for (const [cx,cz,r,c] of [[34,34,5.4,'#d9603c'],[50,35,5.6,'#e8963a']]){ if (disk(x,z,cx,cz,r,r*1.15)) return x<cx-1 && z>cz ? lite(c,.28) : hash2(x>>1,z>>1)%5===0 ? shade(c,.84) : c; if (Math.abs(x-cx) < 1.2 && z < cz) return '#5f3f30'; }
+    return z > 48 ? '#e08e78' : z > 40 ? '#f0ab80' : '#f9cf9c'; },
+  
+  peaks:(x,z) => { if (z < 32 && (z-24) < 6.4 - ((x*1.7 + (x>>2)*2)%5)*1.1) return '#4f8a74'; if (inTri2(x,z,37,26,18,13)) return z > 38 - (x%3) ? '#ffffff' : x>37 ? '#7d92bc' : '#97abd0'; if (inTri2(x,z,51,26,13,11)) return z > 35 - (x%3) ? '#f2f7fd' : x>51 ? '#8ea3ca' : '#a8bbdc'; return disk(x,z,50,46,4,1.6) ? '#ffffff' : z > 44 ? '#8fcff0' : '#c3e8f8'; },
+  
+  moon:(x,z) => { if (disk(x,z,52,41,4.6)) return disk(x,z,50.6,42,1.3) || disk(x,z,54,39.4,.9) ? '#e8d59a' : '#fff3c8'; if (z > 34 && hash2(x,z)%47===0) return '#fff6d8'; const c = viewD(x, 118 - z, {id:'fr', key:9}, 'night'); return z > 36 ? (disk(x,z,52,41,7.6) ? '#4a5590' : z > 42 ? '#252c58' : '#303a6e') : c; },
+  
+  rainbow:(x,z) => { if (z < 29 + Math.sin(x*.16)*1.4) return hash2(x,z)%13===0 ? ['#fff','#f4c650','#f2a7b0'][x%3] : '#86c46e'; const r = Math.hypot(x-42, (z-26)*1.02), B = ['#e2604b','#f0963c','#f6d050','#79bf68','#5a9ad8','#9d86d0']; if (r < 19.5 && r >= 10.5) return B[Math.min(5, Math.floor((19.5-r)/1.5))]; return disk(x,z,30,41,4,1.8) || disk(x,z,53,44,4,1.8) ? '#ffffff' : z > 44 ? '#94d6f4' : '#bce8f9'; },
+};
+function windowK(A){ const w = WINS[A.shape || 'cross'], fr = w.frame || PD.frame, sh = shade(fr, .9), v = VIEWS[A.view || 'city'];
+  for (let x=w.x[0]; x<=w.x[1]; x++) for (let z=w.z[0]; z<=w.z[1]; z++){ const k = w.at(x, z); if (k) P(x, TOPD(x) - z, k===2 ? v(x, z, TOPD(x) - z, A.sky) : k===3 ? sh : fr); } }
+function sillK(A){ const w = WINS[A.shape || 'cross']; boxD(0, w.sill[0], 20, 2.5, w.sill[1], 2.5, w.frame || PD.frame); }
+
+
+const slopeH = col => WALLH - Math.round(Math.max(0, col - 40)*.42);   
+const wallHOf = (kind, col) => kind === 'plank' ? slopeH(col) : WALLH;
+const BUNT = ['#e2604b','#f4c650','#72b9aa','#8fb1d6','#9d8fc7'];
+const WALLK = {
+  
+  tile:(col,z,q) => z<=2 ? q.base : z<=24 ? ((z-2)%6===0 || (col+((z-2)/6|0)%2*4)%8===0 ? shade(q.sage,.9) : ((z-2)/6|0)%4===3 ? lite(q.sage,.35) : q.sage) : z<=26 ? q.trim : (col%10<5 ? q.wall : q.wp),
+  
+  panel:(col,z,q) => { const p = col%16, s = q.sage; return z<=3 ? shade(s,.8) : z<=26 ? (p===0||p===15 ? shade(s,.78) : (p===3||p===12||z===7||z===23) && p>=3 && p<=12 && z>=7 && z<=23 ? shade(s,.86) : p>3&&p<12&&z>7&&z<23 ? lite(s,.1) : s) : z<=28 ? lite(s,.25) : z>=58 ? (z===58 ? shade(s,.8) : s) : (col%8===3 && z%8===((col>>3)%2)*4 ? q.wp : col%8===3 && (z+1)%8===((col>>3)%2)*4 ? q.wp : q.wall); },
+  
+  plank:(col,z,q) => { const row = (z/8)|0; return z >= slopeH(col)-2 ? shade(q.sage,.86) : col%27<3 ? (col%27===0 ? shade(q.sage,.8) : q.sage) : z%8===0 ? shade(q.wall,.82) : (col + row*13)%31===0 ? shade(q.wall,.86) : (hash2(col>>2,row)%7===0 ? q.wp : q.wall); },
+  
+  cabin:(col,z,q) => { const row = (z/9)|0; return z<=2 ? shade(q.sage,.82) : z<=24 ? (col%8===7 ? shade(q.sage,.82) : col%8===0 ? lite(q.sage,.4) : q.sage) : z<=26 ? ((col+z*2)%5<3 ? '#e4c48e' : '#b98d58') : z%9===0 ? shade(q.wall,.84) : z%9===8 ? lite(q.wall,.14) : (col+row*23)%43===0 ? shade(q.wall,.84) : hash2(col>>3,row)%5===0 ? q.wp : q.wall; },
+  
+  scale:(col,z,q) => { const wv = 38 + Math.round(Math.sin(col*.52)*1.6); if (z<=2) return q.base; if (z>wv+2) return (col%12===6 && z%12===4) || (col%12===0 && z%12===10) ? q.wp : q.wall; if (z>=wv) return lite(q.sage,.8);
+    const r = Math.min(2, Math.floor((z-3)/12)), c = r===0 ? shade(q.sage,.84) : r===1 ? q.sage : lite(q.sage,.3); return col%6===5 || (z-3)%12===11 ? shade(c,.88) : (z-3)%12===10 && col%6 > 0 && col%6 < 4 ? lite(c,.3) : c; },
+  
+  stripe:(col,z,q) => { const wv = 17 + Math.round(Math.sin(col*.4)*2.2), f = col%12 - 5.5, up = WALLH - 1 - z; return z<=2 ? q.base : z<=wv ? q.sage : z<=wv+1 ? q.trim : up < 8 && Math.abs(f) < 5.4 - up*.72 ? BUNT[((col/12)|0)%5] : col%20<10 ? ((col%20===4||col%20===5) && z%14 < 2 ? lite(q.sage,.2) : q.wall) : q.wp; },
+};
+const FLOORK = {
+  tile:(u,v,lit,x,y) => { const du = ((u%5)+5)%5, dv = ((v%5)+5)%5, c = (Math.floor(u/5)+Math.floor(v/5))%2 ? PD.fl2 : PD.fl; return du<.35 || dv<.35 ? shade(PD.fl2,.93) : lit ? lite(c,.35) : c; },
+  panel:(u,v,lit) => { const h = (Math.floor(u/2.5) + Math.floor(v/2.5))%2; return (h ? ((v%2.5)<.3) : ((u%2.5)<.3)) ? PD.fl2 : lit ? mix(h ? PD.fl : mix(PD.fl,PD.fl2,.45),'#ffb48a',.16) : h ? PD.fl : mix(PD.fl,PD.fl2,.45); },
+  hedge:(u,v,lit,x,y) => { const k = hash2(x>>1,y)%17; return k<2 ? PD.fl2 : k===5 ? PD.flL : PD.fl; },
+  
+  cabin:(u,v,lit) => { const st = Math.floor(u/6), du = u-st*6, seam = (st*13)%23, dv = (((v-seam)%23)+23)%23; return du<.55 || dv<.45 ? PD.fl2 : hash2(st*7 + Math.floor(v/3), Math.floor(u*1.4))%11===0 ? mix(PD.fl,PD.fl2,.4) : lit ? PD.flL : PD.fl; },
+  
+  plank:(u,v,lit) => { const st = Math.floor(v/8), dv = v-st*8, seam = (st*17)%29, du = (((u-seam)%29)+29)%29; return dv<.6 || du<.5 ? shade(PD.fl2,.86) : du>1.2 && du<1.7 && (Math.abs(dv-2.2) < .25 || Math.abs(dv-6) < .25) ? shade(PD.fl2,.76) : hash2(st, Math.floor(u/4))%4===0 ? mix(PD.fl,PD.fl2,.35) : PD.fl; },
+  
+  scale:(u,v,lit) => { const a = Math.abs(((u+2.5)%5+5)%5 - 2.5), b = Math.abs(((v+2.5)%5+5)%5 - 2.5); return a + b < 1.25 ? PD.flA || PD.sageL : a < .22 || b < .22 ? PD.fl2 : lit ? '#ffffff' : PD.fl; },
+  
+  stripe:(u,v,lit,x,y) => { if (u<1.2 || v<1.2 || u>38.8 || v>38.8) return PD.fl2; const h = hash2(x>>1, y); return h%37===0 ? ['#f2a7b0','#8fcfc4','#f4c650','#a9b8ea'][(h>>6)%4] : lit ? PD.flL : (x+y*2)%7===0 ? mix(PD.fl,PD.fl2,.35) : PD.fl; },
+};
+function shellK(kind, sun, win){ if (kind === 'home') return shellD(sun); const hedge = kind === 'hedge';
+  if (hedge){ for (let x=10;x<=170;x++){ const L = x<=90, yb = TOPD(x), col = L ? 90-x : x-90, h = 33 + Math.round(Math.sin(col*.42)*1.6 + Math.sin(col*.17+1)*1.6);
+      for (let z=1;z<=h;z++){ const k = hash2(col>>1, z>>1)%9; let c = k<3 ? PD.g0 : k<7 ? PD.g1 : PD.g2; if (z > h-3) c = k<5 ? PD.g2 : lite(PD.g2,.25); if (!L) c = shade(c,.9); if (z > 6 && z < h-4 && hash2(col>>2,(z>>2)+9)%23 === 0 && col%4<2 && z%4<2) c = hash2(col>>2,z)%2 ? '#f2a7b0' : '#fffaf3'; P(x,yb-z,c); }
+      if (col%8 < 5){ for (let z=1;z<=14;z++) P(x,yb-z,z===14||col%8===0 ? '#fffaf3' : L ? '#f3ece0' : '#e2d8ca'); } else for (const z of [5,6,11,12]) P(x,yb-z,L ? '#f3ece0' : '#e2d8ca'); } }
+  else { const fn = WALLK[kind]; for (let x=10;x<=170;x++){ const L = x<=90, yb = TOPD(x), col = L ? 90-x : x-90, q = L ? {sage:PD.sageL, wall:PD.wl, wp:PD.wpL, trim:PD.trimL, base:PD.baseL} : {sage:PD.sageR, wall:PD.wr, wp:PD.wpR, trim:PD.trimR, base:PD.baseR}, h = wallHOf(kind, col);
+      for (let z=1; z<=h; z++) P(x, yb-z, fn(col, z, q)); }
+    const e = wallHOf(kind, 80); for (let x=8;x<=172;x++){ const xx = Math.min(170,Math.max(10,x)), yt = TOPD(xx) - wallHOf(kind, Math.abs(xx-90)); R(x,yt-2,1,2,PD.cap); } R(8,TOPD(10)-e,2,e+1,PD.capE); R(171,TOPD(170)-e,2,e+1,PD.capE); }
+  
+  const w = win && inRoomSun[sun] ? WINS[win].sill : null, fl = FLOORK[kind];
+  for (let x=10;x<=170;x++){ const t0 = TOPD(x), b0 = BOTD(x);
+    for (let y=t0;y<=b0;y++){ const X = (x+.5-90)/2, Y = y+.5-TY, u = (X+Y)/2, v = (Y-X)/2; P(x,y,fl(u, v, w && u>1 && u<13 && v>w[0]+2+u*.3 && v<w[0]+w[1]+u*.3, x, y)); }
+    const sl = hedge ? '#a07a56' : PD.slabL, sr = hedge ? '#86633f' : PD.slabR; R(x,b0+1,1,6,x<=90?sl:sr); P(x,b0+1,x<=90?lite(sl,.18):lite(sr,.14)); if (hedge && hash2(x>>1,3)%3) P(x,b0+1,PD.fl2); }
+  R(8,TOPD(10)+1,2,6,hedge ? '#a07a56' : PD.slabL); R(171,TOPD(170)+1,2,6,hedge ? '#86633f' : PD.slabR); }
+
+
+const W_ = (wl, sage, bg, more) => ({bg, p:Object.assign({wl, wr:shade(wl,.93), wpL:shade(wl,.95), wpR:shade(wl,.88), sageL:sage, sageR:shade(sage,.88), capE:shade(wl,.95)}, more)});
+const F_ = (fl, fl2, slab, more) => ({fl, fl2, flL:lite(fl,.45), slabL:slab, slabR:shade(slab,.85), ...more});
+const MORE_WALLS = [
+  W_('#4a86b8','#f5efe2','#a4d2e6'), W_('#eefaf5','#62bfae','#cdeee2'), W_('#f6e3b4','#d08c68','#f5e4c4'), W_('#f8e0dc','#b98fa2','#f3dcd8'),                                       
+  W_('#3f9c9a','#f5efe2','#aee0d8'), W_('#e58d74','#f8eedd','#f8d2c0'), W_('#3a4f7c','#ece6d8','#97abd0'), W_('#ecd6a8','#7db4cf','#f3e7c8'),                                     
+  W_('#fae4d8','#dc7560','#f8dfd2'), W_('#eaf2d6','#8fba6c','#e6f0d0'), W_('#fbf5e8','#7ea4d4','#e0e9f4'), W_('#fae0c4','#eaa24e','#fae6ca'),                                     
+  W_('#dfeee2','#74a65c','#d8f0c4'), W_('#fbe4ea','#f2a7b0','#fbe0e8',{g0:'#d77c94', g1:'#eda3b4', g2:'#fbc9d3'}), W_('#f6e0c0','#d98a3c','#f8e2c0',{g0:'#b8562e', g1:'#d9803a', g2:'#f0ae4c'}), W_('#d6e6ea','#5a8f92','#d2e6ea',{g0:'#3c6c70', g1:'#558a8c', g2:'#86b4b2'}),   
+  W_('#8c4652','#8f5c3e','#e2c9c0'), W_('#485a84','#a86e48','#cdd5e4'), W_('#cb9c4e','#7c5038','#f0e0bc'),                                                                          
+  W_('#fff2f2','#f0a0aa','#fadede'), W_('#fefae8','#eecb5e','#faf1cc'), W_('#f0f6fc','#82a9dc','#dbe7f5'),                                                                          
+  W_('#ba8c64','#7e5538','#dcc1a2',{cap:'#d6b48e'}), W_('#5f9098','#3f666e','#a8c9cd',{cap:'#a9c8cc'}), W_('#b27c92','#7c4f66','#dcbac8',{cap:'#d9b2c2'}),                         
+  W_('#d2ecfb','#f6cb5a','#dcf0fb'), W_('#e8f5ce','#f4a662','#eaf5d6'), W_('#ecdffa','#92d2b6','#efe5fa')];                                                                         
+const MORE_FLOORS = [
+  F_('#efe8da','#d2c7b4','#cbbfa9'), F_('#c8c2ba','#aaa39a','#a29a90'), F_('#fbf4e6','#e39282','#cf8474'), F_('#fbf6e6','#aecf9c','#98b886'), F_('#fbf8f2','#8f8a9a','#a19cab'),      
+  F_('#b9d66f','#a3c25c','#a07a56'), F_('#d3bd6a','#bda656','#a07a56'),                                                                                                             
+  F_('#fbfdfb','#c6ded8','#a9c9c1'), F_('#fffafa','#f0cfd2','#e0b4b8',{flA:'#f0909e'}), F_('#fdfcf4','#d8dfea','#b8c4d6',{flA:'#eecb5e'}),                                          
+  F_('#c3e6d2','#a6d1ba','#8fbca4'), F_('#dccff0','#c4b3e0','#a999c8'), F_('#f7ebd4','#e6d3b2','#d3bc96')];                                                                          
+const PICKS = {
+  room:{walls:[0,1,3,10,11], floor:[0,1,2,4]}, blue:{walls:[8,12,13,14,15], floor:[6,7,0,1]}, kitchen:{walls:[4,16,17,18,19], floor:[3,8,9,10]}, garden:{walls:[20,21,22,23], floor:[5,11,12]},
+  library:{walls:[5,24,25,26], floor:[4,1,0]}, bath:{walls:[9,27,28,29], floor:[13,14,15]}, attic:{walls:[6,30,31,32], floor:[1,4,7]}, play:{walls:[7,33,34,35], floor:[18,16,17]}};
+
+
 
 
 function pic(w,h,fn){ const G = Array.from({length:h}, () => Array(w).fill(null)); G.kn = new Set(); G.ic = new Set();
@@ -1477,13 +1591,13 @@ function makeMiso(H){
   function stopAct(){ const s = M.q[0]; if (s && s.k === 'act'){ M.actOn = null; M.swing = 0; if (s.free) release(); if (s.floorZ) M.z = 0; } M.hide = 0; }
   M.pick = id => { const A = ACTS[id]; if (!A) return null; let i = A.findIndex((_, j) => !H.seen(id + j)); if (i < 0){ i = (M.turn[id]||0) % A.length; } M.turn[id] = i + 1; return i; };
   M.go = (id, i, slow) => { const A = ACTS[id]; if (!A) return false; if (i == null) i = M.pick(id); const a = A[i], key = id + i, act = {k:'act', id, a, key, slow};
-    const hang = MOVE[id] ? id : id === 'photo' ? 'crates' : null, [ou, ov] = hang ? H.off(hang) : [0,0], T = [a.at[0]+ou, a.at[1]+ov, a.at[2]], seat = a.at[2] > .6 || a.in, flat = hang && MOVE[hang].flat;
+    const hang = MOVE[id] ? id : null, [ou, ov] = hang ? H.off(hang) : [0,0], T = [a.at[0]+ou, a.at[1]+ov, a.at[2]], seat = a.at[2] > .6 || a.in, flat = hang && MOVE[hang].flat;
     plan(() => { const p = M.pos(); if (Math.hypot(p[0]-T[0], p[1]-T[1]) < 1.2 && Math.abs(p[2]-T[2]) < 1 && !!a.in === !!M.inn) return add([act]);
       const st = route(T, seat, seat ? hang : null, a.in ? id : null, a.via); if (slow) st.forEach(s => { s.slow = 1; }); if (flat) st.push({k:'then', fn(){ M.on = hang; M.u -= ou; M.v -= ov; return []; }}); return add(st.concat([act])); }); return true; };
   const add = s => (M.q = s, s);
   M.floor = (u, v) => { u = clamp(u, 2, 38); v = clamp(v, 2, 38); plan(() => add(route([u, v, 0], false).concat([{k:'act', id:null, a:{v:'here'}, key:null}]))); };
   M.pet = () => { if (!M.idle() && M.q[0].k !== 'act'){ M.happy = H.now() + 1; return; } const i0 = M.pick('miso'), low = M.z < .6 && !M.inn && (!M.on || MOVE[M.on].flat), i = !low && i0 > 0 ? 0 : i0; stopAct(); M.q = [{k:'act', id:'miso', a:ACTS.miso[i], key:'miso' + i, keep:M.rest}]; };
-  M.put = c => { Object.assign(M, {u:c.u, v:c.v, z:c.z||0, on:c.on && c.on !== 'floor' && (MOVE[c.on] || c.on === 'photo') ? c.on : null, inn:c.inn||null, rest:c.pose||'sit', q:[], actOn:null, swing:0, hide:0, dx:0, dy:0, face:-1, happy:-9, since:H.now()}); M.pose = M.rest; };
+  M.put = c => { Object.assign(M, {u:c.u, v:c.v, z:c.z||0, on:c.on && c.on !== 'floor' && MOVE[c.on] ? c.on : null, inn:c.inn||null, rest:c.pose||'sit', q:[], actOn:null, swing:0, hide:0, dx:0, dy:0, face:-1, happy:-9, since:H.now()}); M.pose = M.rest; };
   const settle = pose => { M.rest = pose; M.actOn = null; M.swing = 0; M.since = H.now(); H.saveCat({u:+M.u.toFixed(1), v:+M.v.toFixed(1), z:M.z, on:M.on || 'floor', inn:M.inn, pose}); };
   
   const faceTo = dx => { if (Math.abs(dx) > .4) M.face = dx > 0 ? 1 : -1; };
@@ -1499,8 +1613,8 @@ function makeMiso(H){
   function jump(s, t){ const k = H.less() ? 1 : (t - s.t0)/s.d; if (k >= 1){ [M.u, M.v, M.z] = s.to; if (s.on){ const [a,b] = H.off(s.on); M.on = s.on; M.u -= s.own[0]; M.v -= s.own[1]; } M.inn = s.inn || null; M.seatNow = null; const on = s.on || s.hop; if (on){ H.wob(on, 1); tap(0, 420, .05, .09); } else SND.step(); return true; }
     const q = i => s.from[i] + (s.to[i] - s.from[i])*k; M.u = q(0); M.v = q(1); M.z = q(2) + Math.sin(k*Math.PI)*(6 + Math.abs(s.to[2]-s.from[2])*.18); M.pose = 'pounce'; M.o = {}; M.seatNow = k < .4 ? s.was : (s.on || s.hop) && k > .55 ? s.on || s.hop : null; return false; }
   
-  function thingXY(id){ if (!id || id === 'miso') return null; if (id === 'window' || id === 'curtains') return SD(0, 24, 40); if (MOVE[id]){ const f = MOVE[id].fp, [a,b] = H.off(id); return SD((f[0]+f[2])/2 + a, (f[1]+f[3])/2 + b, TALL[id] || 6); } const a = ANCHOR[id]; return a ? SD(a[0], a[1], a[2]) : null; }
-  const TALL = {plant:20, stove:20, fridge:20, ktable:14, tank:15, birdhouse:24, ftree:30, bookcase:24, globe2:16, gclock:26, washer:9, towels:18, fern:20, scope:18, gramo:22, piano:12, scratch:16, castle:12, feather:14, swing:14, desk:15, armchair:12, tower:26, fireplace:8, flowers:12};
+  function thingXY(id){ if (!id || id === 'miso') return null; if (id === 'window' || id === 'curtains' || id === 'blind') return SD(0, 24, 40); if (MOVE[id]){ const f = MOVE[id].fp, [a,b] = H.off(id); return SD((f[0]+f[2])/2 + a, (f[1]+f[3])/2 + b, TALL[id] || 6); } const a = ANCHOR[id]; return a ? SD(a[0], a[1], a[2]) : null; }
+  const TALL = {plant:20, stove:20, fridge:20, ktable:14, tank:15, birdhouse:24, ftree:30, bookcase:24, globe2:16, gclock:26, washer:9, towels:18, fern:20, scope:18, gramo:22, piano:12, lighthouse:30, boat:9, palm:30, shellbed:12, castle:12, feather:14, swing:14, desk:15, armchair:12, tower:26, fireplace:8, flowers:12};
   M.thingXY = thingXY;
   function act(s, t){ const a = s.a, V = VERB[a.v], c = {k:t - s.t0, t, s, a, id:s.id, lm:H.less(), thing:thingXY(s.id), at(T, fn){ if (c.k >= T && !s.ev[T]){ s.ev[T] = 1; fn(); } }, every(per, from, to, fn){ if (c.k < from || c.k > to) return; const i = Math.floor((c.k - from)/per); if (s.ev['e' + from] !== i){ s.ev['e' + from] = i; fn(i); } }, snd(){ (SND[a.s] || SND.soft)(); H.wob(s.id, a.s === 'wood' || a.s === 'tick' ? 1 : 2); }};
     if (a.on) M.actOn = s.id; const r = V.f(c) || {}; M.pose = r.pose || 'sit'; if (r.face) M.face = r.face; M.hide = r.hide || 0; const [px, py] = c.lm ? [0, 0] : [r.dx||0, r.dy||0]; M.dx = Math.round(px); M.dy = Math.round(py); M.o = Object.assign({}, r); for (const k of ['pose','face','dx','dy','hide']) delete M.o[k];
@@ -1580,7 +1694,7 @@ function drawFx(f, t){ const a = t - f.t0 - (f.d||0); if (a < 0) return true; co
   return true; }
 
 
-function winP(x, y, c){ if (x < 28 || x > 56 || x === 41 || x === 42) return; const z = TOPD(x) - y; if (z < 24 || z > 50 || z === 37) return; P(x, y, c); }
+function winP(x, y, c){ if (glassOn(x, y)) P(x, y, c); }
 const wspr = (rows, map, x, y) => rows.forEach((r,j) => [...r].forEach((ch,i) => { if (map[ch]) winP(x + i, y + j, map[ch]); }));
 function windowLive(ev, t, night){ const k = t - ev.t0, kind = night ? (ev.kind === 'bird' || ev.kind === 'star' ? 'star' : 'ufo') : ev.kind === 'star' ? 'bird' : ev.kind;
   if (kind === 'bird'){ const p = k/3.4; if (p > 1) return false; const x = Math.round(60 - p*44), y = Math.round(TOPD(42) - 42 + (42 - x)*.35 + Math.sin(k*5)*3); wspr(BIRD[Math.floor(k*9)%2], {x:'#e2604b', y:'#f4c650'}, x, y); }
@@ -1932,6 +2046,32 @@ function toyBallD(){ const [x,y] = C2(33,22); disc(x,y-5,5,PD.a); for (let j=-4;
 function toyFeatherD(){ const [x,y] = C2(33,22); ell(x,y,5,2,PD.b); for (let i=0;i<14;i++) P(x+((i>>1)%2), y-2-i, '#8c8c9c'); leafD(x,y-14,-2.1,9,5,[shade(PD.a,.8),PD.a,lite(PD.a,.3)]); leafD(x,y-14,-1.2,9,5,[shade(PD.a,.8),PD.a,lite(PD.a,.3)]); disc(x,y-15,1,PD.b); }
 
 
+
+const floorPix = (u0, v0, u1, v1, fn) => { const x0 = Math.floor(90 + 2*u0 - 2*v1), x1 = Math.ceil(90 + 2*u1 - 2*v0), y0 = Math.floor(TY + u0 + v0), y1 = Math.ceil(TY + u1 + v1); for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++){ const X = (x+.5-90)/2, Y = y+.5-TY, c = fn((X+Y)/2, (Y-X)/2); if (c) P(x, y, c); } };
+function blindD(on){ const z0 = on ? 33 : 44; for (let x=14;x<=70;x++){ const yb = TOPD(x), k = Math.floor((x-14)/5), f = (x-14)%5, low = z0 + (f===0 || f===4 ? 1 : 0), c = k%2 ? PD.b : PD.a; for (let z=low;z<=54;z++) P(x, yb-z, z===low ? shade(c,.86) : z===54 ? shade(c,.9) : c); for (let z=55;z<=58;z++) P(x, yb-z, z===58 ? '#ffffff' : z===55 ? '#d8d0c4' : '#fffaf3'); } line(68, TOPD(68)-z0, 68, TOPD(68)-z0+7, '#d8d0c4'); disc(68, TOPD(68)-z0+9, 1, '#e4b45a'); }
+function fishrugD(){ const eye = (u,v,r) => (u-10.6)**2 + (v-18.6)**2 <= r*r; floorPix(5, 11, 36, 32, (u,v) => { const b = ((u-16.4)/11)**2 + ((v-21.4)/8.2)**2, tail = u > 25 && u < 34 && Math.abs(v-21.4) < 1.6 + (u-25)*.98 && !(u > 31 && Math.abs(v-21.4) < (u-31)*1.5), fin = b > 1 && ((u-17.5)/4.4)**2 + ((v-13.6)/2.8)**2 <= 1;
+    if (b > 1 && !tail && !fin) return null; if (fin || (tail && b > .98)) return tail && Math.abs(u-29.5) < .5 ? PD.b : (Math.floor((v-21.4)*1.1 + 40)%3 ? shade(PD.a,.88) : PD.a); if (eye(u,v,.8)) return DARK; if (eye(u,v,1.9)) return '#fffaf3'; if (b > .84) return PD.b;
+    if (Math.abs(Math.hypot((u-6.4)*1.1, v-21.4) - 8) < .42) return PD.b; if (u > 15){ const row = Math.floor((u-15)/3), a = ((v + (row%2)*1.8 + 36)%3.6) - 1.8, d = (u-15)%3; if (Math.abs(d - (2.5 - a*a*.5)) < .36) return lite(PD.a,.4); } return PD.a; }); }
+const LH = {x:90, y:111};   
+const lhBand = (y0, h, r0, r1, col) => { for (let j=0;j<h;j++){ const r = Math.round(r0 + (r1-r0)*j/h); for (let i=-r;i<=r;i++){ const yy = y0 - j + Math.round(Math.sqrt(Math.max(0, 1 - (i/(r+.5))**2))*r*.46), c = col(j, i, r); P(LH.x+i, yy, i > r*.45 ? shade(c,.86) : i < -r*.62 ? lite(c,.22) : c); } } };
+function lhRoof(){ const y = LH.y - 50; for (const x of [-9,9]) R(LH.x+x, y, 1, 30, '#fffaf3'); ell(LH.x, y+1, 12, 4, shade(PD.a,.78)); for (let j=0;j<10;j++) ell(LH.x, y-j, Math.round(11 - j*1.1), Math.max(0, Math.round(4 - j*.42)), j===0 ? shade(PD.a,.9) : PD.a); line(LH.x-6, y-1, LH.x-2, y-8, lite(PD.a,.4)); disc(LH.x, y-11, 1, '#f4c650'); }
+function lhRail(){ const y = LH.y - 22; for (let i=-12;i<=12;i++){ const q = Math.round(Math.sqrt(1 - (i/12.5)**2)*5.4); P(LH.x+i, y+q-6, PD.b); if ((i+12)%4===0) R(LH.x+i, y+q-6, 1, 6, PD.b); } }
+function lighthouseD(on){ ell(LH.x, LH.y+1, 13, 6, '#b9ad9c'); ell(LH.x, LH.y, 13, 6, '#d6cab8'); lhBand(LH.y-1, 21, 10, 8, j => Math.floor((j+1)/5.4)%2 ? PD.b : PD.a); R(LH.x-3, LH.y-6, 6, 9, DARK); ell(LH.x-1, LH.y-6, 2, 2, DARK); P(LH.x+1, LH.y-1, '#f4c650');
+  const y = LH.y - 22; ell(LH.x, y+2, 13, 6, '#cfc4b4'); ell(LH.x, y, 13, 6, '#fffaf3'); ell(LH.x, y, 10, 4, '#e8dfd0'); for (let i=-8;i<=8;i++){ const q = Math.round(Math.sqrt(1 - (i/8.6)**2)*3); R(LH.x+i, y-28, 1, 27+q, on ? (Math.abs(i) < 5 ? '#fff3c4' : '#ffe08a') : i > 4 ? '#a9c9d6' : i < -5 ? '#dff0f5' : '#c3dde6'); } for (const i of [-4,4]) R(LH.x+i, y-28, 1, 30, '#fffaf3'); R(LH.x-2, y-10, 5, 11, shade(PD.a,.8)); disc(LH.x, y-14, 4, on ? '#ffffff' : '#e3b65a'); if (!on) disc(LH.x-1, y-15, 1, '#fbe3a4'); lhRoof(); lhRail(); }
+function lighthouseF(){ lhRoof(); lhRail(); }
+function buoyD(){ const cx = 124, cz = 36; for (let x=cx-10;x<=cx+10;x++) for (let z=cz-10;z<=cz+10;z++){ const a = x-cx, b = z-cz, r = Math.hypot(a, b), an = Math.atan2(b, a) + Math.PI/4 + 7; if (r < 4.3 || r > 9.4) continue; const c = Math.floor(an/(Math.PI/2))%2 ? PD.b : PD.a; P(x, TOPD(x)-z, r > 8.4 ? shade(c,.82) : r < 5.4 ? shade(c,.9) : b > 1 && r < 7.6 ? lite(c,.35) : c); } const y = TOPD(cx)-cz; line(cx, y-10, cx-3, y-14, '#c9a46a'); line(cx, y-10, cx+3, y-13, '#c9a46a'); R(cx-1, y-15, 3, 2, '#8a8494'); }
+const BOATR = [[19,2.2],[31,1.6],[37.4,5.8],[31,10],[19,10]], BOATB = [[20.6,3.6],[30,3],[34,5.8],[30,8.6],[20.6,8.6]];
+const boatSide = () => { const T = (i,z) => SD(BOATR[i][0], BOATR[i][1], z), B = i => SD(BOATB[i][0], BOATB[i][1], 0), at = (i, k) => { const a = T(i, 9), b = B(i); return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k]; }; poly([T(4,9),T(3,9),B(3),B(4)], PD.a); poly([T(3,9),T(2,10.4),B(2),B(3)], shade(PD.a,.84)); for (const k of [.36,.68]){ line(...at(4,k), ...at(3,k), shade(PD.a,.82)); line(...at(3,k), ...at(2,k), shade(PD.a,.7)); }
+  poly([T(4,9),T(3,9),at(3,.2),at(4,.2)], PD.b); poly([T(3,9),T(2,10.4),at(2,.2),at(3,.2)], shade(PD.b,.88)); line(...T(4,9.6), ...T(3,9.6), lite(PD.wood,.3)); line(...T(3,9.6), ...T(2,11), PD.wood); };
+function boatD(){ const T = (i,z) => SD(BOATR[i][0], BOATR[i][1], z), ins = shade(PD.wood,.62); poly([T(0,9),T(1,9),T(2,10.4),T(3,9),T(4,9)], ins); poly([SD(20.4,3.4,4),SD(30.6,3,4),SD(35,5.8,4.6),SD(30.6,8.8,4),SD(20.4,8.8,4)], shade(PD.wood,.82)); line(...T(0,9.6), ...T(1,9.6), PD.wood); line(...T(1,9.6), ...T(2,11), PD.wood);
+  for (const u of [20.4,30.2]) poly([SD(u,2.2,8),SD(u+2.4,2.2,8),SD(u+2.4,9.8,8),SD(u,9.8,8)], lite(PD.wood,.2)); boatSide(); }
+function boatF(){ boatSide(); }
+function palmD(){ const [x,y] = C2(4,36); ell(x,y,8,4,shade(PD.b,.8)); for (let j=0;j<5;j++) ell(x,y-j,8-(j>>1),4-(j>>1),j===4 ? lite(PD.b,.3) : PD.b); for (let j=0;j<27;j++){ const X = x + Math.round(Math.sin(j*.075)*3.4); R(X-2,y-4-j,5,1,j%4===3 ? '#b08f62' : j%4===0 ? '#e8cda0' : '#d9b98a'); P(X+2,y-4-j,'#b89868'); }
+  const X = x+3, Y = y-31, G = [shade(PD.a,.72),PD.a,lite(PD.a,.3)]; for (const [a,l] of [[-2.75,14],[-2.2,13],[-.95,13],[-.4,14],[.3,12],[2.85,12],[-1.57,11]]) leafD(X,Y,a,l,6,G); for (const [a,b] of [[-3,2],[2,3],[0,0]]){ disc(X+a,Y+b,2,'#8a5a3c'); P(X+a-1,Y+b-1,'#c08a60'); } }
+function shellbedD(){ const [x,y] = C2(33,15.4); for (let j=-1;j<=15;j++) for (let i=-15;i<=15;i++){ const r = Math.hypot(i, j*1.02), a = Math.atan2(j+1, i), k = Math.floor(a/Math.PI*7), edge = 14.4 + (Math.abs(((a/Math.PI*7)%1) - .5) < .3 ? .9 : 0); if (j < 0 || r > edge) continue; P(x+i, y-3-j, Math.abs(((a/Math.PI*7)%1)) < .16 ? shade(PD.a,.82) : r > 12.6 ? lite(PD.a,.42) : k%2 ? PD.a : lite(PD.a,.16)); }
+  ell(x,y+1,15,6,shade(PD.a,.78)); ell(x,y,15,6,PD.a); ell(x,y-1,13,5,lite(PD.a,.3)); ell(x,y-2,11,4,PD.b); ell(x-1,y-3,8,2,lite(PD.b,.5)); disc(x+12,y+1,2,'#ffffff'); P(x+11,y,'#ffffff'); }
+
+
 function kmatD(){ flatD(13,25,27,33,0,PD.a); for (let u=14.4; u<27; u+=3) flatD(u,25,u+1.2,33,0,PD.b); for (let v=25.4; v<33; v+=1) for (const u of [12.6,27.3]){ const [x,y] = C2(u,v); P(x,y,PD.b); } }
 function stoveD(on){ boxD(2,0,0,9,8,15,PD.a); faceV(8,3,10,2,9.4,DARK); faceV(8,3.8,9.2,3.2,8.2, on ? '#ffb35a' : '#8a7a86'); faceV(8,3,10,10.4,11.2,shade(PD.a,.78)); for (const u of [3.4,5.4,7.4,9.4]){ const [x,y] = C2(u,8,13.4); R(x,y,2,2,DARK); }
   const [x0,y0] = C2(4.4,4.4,15); ell(x0,y0,4,2,DARK); ell(x0,y0,2,1,'#7a6a76'); const [x,y] = C2(7.8,3.8,15); for (let j=0;j<8;j++) ell(x,y-j,6,2, j===7 ? lite(PD.b,.3) : PD.b); ell(x,y-8,5,1,lite(PD.b,.45)); R(x-1,y-11,2,2,shade(PD.b,.7)); R(x-9,y-6,2,2,shade(PD.b,.7)); R(x+8,y-6,2,2,shade(PD.b,.7)); }
@@ -2002,7 +2142,7 @@ function trunkF(){ faceV(8,13,22,0,8,PD.a); faceU(22,1,8,0,8,shade(PD.a,.84)); p
 function pianoD(){ boxD(1,1,0,4,13,24,PD.a); boxD(5,1.4,0,1,1,9,shade(PD.a,.8),{edge:false}); boxD(5,1,8,3.2,13,2.4,PD.a); flatD(5.6,1.6,7.8,13.4,10.4,'#fffaf3'); for (let v=2.2;v<13.2;v+=1.1){ const [x,y] = C2(6,v,10.4); R(x,y,2,1,DARK); } boxD(7,13,0,1,.9,8,shade(PD.a,.8),{edge:false}); faceU(5,4.6,10.4,14,20,'#fffaf3'); for (const z of [16,18]) line3([5,5.2,z],[5,9.8,z],'#a49aa8'); boxD(1.4,3,24,2,2,5,PD.b,{edge:false}); }
 const STARS2 = [[26,20],[40,11],[56,17],[72,9],[104,12],[118,20],[134,10],[150,18],[162,9]];
 const starXY = ([x,d]) => [x, TOPD(x)-60+d];
-function mobileD(){ STARS2.forEach(([x,d],i) => { const [X,y] = starXY([x,d]), c = i%2 ? PD.a : PD.b; line(X,TOPD(x)-60,X,y-3,'#8a7a9a'); R(X-3,y-1,7,2,c); R(X-1,y-3,3,7,c); P(X-2,y+1,c); P(X+2,y+1,c); }); }
+function mobileD(){ STARS2.forEach(([x,d],i) => { const [X,y] = starXY([x,d]), c = i%2 ? PD.a : PD.b; line(X,TOPD(x)-Math.min(60,slopeH(Math.abs(x-90))),X,y-3,'#8a7a9a'); R(X-3,y-1,7,2,c); R(X-1,y-3,3,7,c); P(X-2,y+1,c); P(X+2,y+1,c); }); }
 function boxcD(){ boxD(12,31,0,7,7,8,PD.a); flatD(12.6,31.6,18.4,37.4,8,shade(PD.a,.5)); poly([SD(12,31,8),SD(12,38,8),SD(9.6,38,10),SD(9.6,31,10)],lite(PD.a,.2)); poly([SD(12,31,8),SD(19,31,8),SD(19,28.6,10),SD(12,28.6,10)],lite(PD.a,.12)); faceV(38,15,16,0,8,PD.b); }
 function boxcF(){ faceV(38,12,19,0,8,PD.a); faceU(19,31,38,0,8,shade(PD.a,.84)); poly([SD(12,38,8),SD(19,38,8),SD(19.4,40,5.6),SD(12.4,40,5.6)],lite(PD.a,.24)); poly([SD(19,38,8),SD(19,31,8),SD(21,31.4,5.6),SD(21,38.4,5.6)],lite(PD.a,.1)); const [x,y] = C2(16,38,3); R(x-1,y-1,3,2,PD.red); }
 
@@ -2029,32 +2169,8 @@ function castleD(){ boxD(30,1,0,9,9.2,17,PD.a); flatD(30.8,1.8,38.2,9.4,17,shade
 function castleF(){ castleSides(); battle(1); }
 
 
-const inRoomSun = {day:1, dawn:1, dusk:1};
-function shellK(kind, sun, win){ if (kind === 'home') return shellD(sun); const hash = (a,b) => ((a*73856093) ^ (b*19349663)) >>> 0;
-  if (kind === 'hedge'){ for (let x=10;x<=170;x++){ const L = x<=90, yb = TOPD(x), col = L ? 90-x : x-90, h = 33 + Math.round(Math.sin(col*.42)*1.6 + Math.sin(col*.17+1)*1.6);
-      for (let z=1;z<=h;z++){ const k = hash(col>>1, z>>1)%9; let c = k<3 ? PD.g0 : k<7 ? PD.g1 : PD.g2; if (z > h-3) c = k<5 ? PD.g2 : lite(PD.g2,.25); if (!L) c = shade(c,.9); if (z > 6 && z < h-4 && hash(col>>2,(z>>2)+9)%23 === 0 && col%4<2 && z%4<2) c = hash(col>>2,z)%2 ? '#f2a7b0' : '#fffaf3'; P(x,yb-z,c); }
-      if (col%8 < 5){ for (let z=1;z<=14;z++) P(x,yb-z,z===14||col%8===0 ? '#fffaf3' : L ? '#f3ece0' : '#e2d8ca'); } else for (const z of [5,6,11,12]) P(x,yb-z,L ? '#f3ece0' : '#e2d8ca'); } }
-  else { for (let x=10;x<=170;x++){ const L = x<=90, yb = TOPD(x), col = L ? 90-x : x-90, sage = L?PD.sageL:PD.sageR, wall = L?PD.wl:PD.wr, wp = L?PD.wpL:PD.wpR;
-      for (let z=1; z<=WALLH; z++){ let c;
-        if (kind === 'tile'){ c = z<=2 ? (L?PD.baseL:PD.baseR) : z<=24 ? ((z-2)%6===0 || (col+((z-2)/6|0)%2*4)%8===0 ? shade(sage,.9) : ((z-2)/6|0)%4===3 ? lite(sage,.35) : sage) : z<=26 ? (L?PD.trimL:PD.trimR) : (col%10<5 ? wall : wp); }
-        else if (kind === 'panel'){ const p = col%16; c = z<=3 ? shade(sage,.8) : z<=26 ? (p===0||p===15 ? shade(sage,.78) : (p===3||p===12||z===7||z===23) && p>=3 && p<=12 && z>=7 && z<=23 ? shade(sage,.86) : p>3&&p<12&&z>7&&z<23 ? lite(sage,.1) : sage) : z<=28 ? lite(sage,.25) : (col%8===3 && z%8===((col>>3)%2)*4 ? wp : col%8===3 && (z+1)%8===((col>>3)%2)*4 ? wp : wall); }
-        else if (kind === 'plank'){ const row = (z/8)|0; c = col%27<3 ? (col%27===0 ? shade(sage,.8) : sage) : z%8===0 ? shade(wall,.82) : (col + row*13)%31===0 ? shade(wall,.86) : (hash(col>>2,row)%7===0 ? wp : wall); }
-        else { c = z<=2 ? (L?PD.baseL:PD.baseR) : z<=16 ? (col%6===5 ? shade(sage,.93) : sage) : z<=18 ? (L?PD.trimL:PD.trimR) : col%20<10 ? ((col%20===4||col%20===5) && z%14 < 2 ? lite(sage,.2) : wall) : wp; }
-        P(x, yb-z, c); } }
-    for (let x=8;x<=172;x++){ const xx = Math.min(170,Math.max(10,x)), yt = TOPD(xx)-WALLH; R(x,yt-2,1,2,PD.cap); } R(8,TOPD(10)-WALLH,2,WALLH+1,PD.capE); R(171,TOPD(170)-WALLH,2,WALLH+1,PD.capE); }
-  const sunC = win && inRoomSun[sun] ? (sun==='day' ? PD.flL : kind === 'panel' ? mix(PD.fl,'#ffb48a',.2) : mix(PD.flL,'#ffb48a',.4)) : null;
-  for (let x=10;x<=170;x++){ const t0 = TOPD(x), b0 = BOTD(x);
-    for (let y=t0;y<=b0;y++){ const X = (x+.5-90)/2, Y = y+.5-TY, u = (X+Y)/2, v = (Y-X)/2, lit = sunC && u>1 && u<13 && v>17+u*.3 && v<33+u*.3; let c;
-      if (kind === 'hedge'){ const k = hash(x>>1,y)%17; c = k<2 ? PD.fl2 : k===5 ? PD.flL : PD.fl; }
-      else if (kind === 'tile'){ const du = ((u%5)+5)%5, dv = ((v%5)+5)%5, odd = (Math.floor(u/5)+Math.floor(v/5))%2; c = odd ? PD.fl2 : PD.fl; if (du<.35 || dv<.35) c = shade(PD.fl2,.93); else if (lit) c = lite(c,.35); }
-      else if (kind === 'panel'){ const a = Math.floor(u/2.5), b = Math.floor(v/2.5), h = (a+b)%2; c = lit ? sunC : h ? PD.fl : mix(PD.fl,PD.fl2,.45); if (h ? ((v%2.5)<.3) : ((u%2.5)<.3)) c = PD.fl2; }
-      else { const st = Math.floor(u/5), du = u-st*5, seam = (st*13)%19, dv = (((v-seam)%19)+19)%19; c = lit ? sunC : PD.fl; if (du<.5 || dv<.4) c = lit ? PD.fl : PD.fl2; }
-      P(x,y,c); }
-    const sl = kind === 'hedge' ? '#a07a56' : PD.slabL, sr = kind === 'hedge' ? '#86633f' : PD.slabR; R(x,b0+1,1,6,x<=90?sl:sr); P(x,b0+1,x<=90?lite(sl,.18):lite(sr,.14)); if (kind === 'hedge' && hash(x>>1,3)%3) P(x,b0+1,PD.fl2); }
-  R(8,TOPD(10)+1,2,6,kind === 'hedge' ? '#a07a56' : PD.slabL); R(171,TOPD(170)+1,2,6,kind === 'hedge' ? '#86633f' : PD.slabR); }
-
-
 const ab = (...l) => ({sw:l.map(q => q[0]), p:l.map(q => ({a:q[0], b:q[1]}))});
+const luma = c => { const n = parseInt(c.slice(1), 16); return (n >> 16)*.3 + ((n >> 8) & 255)*.59 + (n & 255)*.11; };
 const DECO = {
   walls:{sw:['#f6e7d8','#dfeee2','#d4e0ee','#e3daf0','#f7e6b4','#7f9a7a','#8a7fb4','#f6cdd3'], p:[{}, {wl:'#eef6ef', wr:'#dfeee2', wpL:'#e2eee4', wpR:'#d2e3d6', sageL:'#f0d9c4', sageR:'#e2c6ad'},
     {wl:'#e6eef7', wr:'#d4e0ee', wpL:'#d8e4f0', wpR:'#c6d5e6', sageL:'#c9bfe7', sageR:'#b5aadb'}, {wl:'#f1ebf7', wr:'#e3daf0', wpL:'#e6def2', wpR:'#d6cbe8', sageL:'#c3d3bb', sageR:'#adc1a6'},
@@ -2063,15 +2179,14 @@ const DECO = {
     bg:['#f2d9c7','#dcebdd','#e2e9f2','#ece4f2','#fbeccb','#e6dcc4','#6a6296','#fbe3e0']},
   floor:{sw:['#deae7c','#b07d56','#ead0ab','#cfe2ea','#8a5f45','#a9cc86'], p:[{}, {fl:'#b07d56', fl2:'#9a6a46', flL:'#c79670', slabL:'#8a5e40', slabR:'#744c32'}, {fl:'#ead0ab', fl2:'#d9bb93', flL:'#f6e2c4', slabL:'#cfae86', slabR:'#b8946a'},
     {fl:'#f7f4ec', fl2:'#c3dbe5', flL:'#ffffff', slabL:'#a9c2cd', slabR:'#8fa9b5'}, {fl:'#8a5f45', fl2:'#744d37', flL:'#a87a58', slabL:'#6a4631', slabR:'#573827'}, {fl:'#a9cc86', fl2:'#94ba70', flL:'#bcdb9a', slabL:'#a07a56', slabR:'#86633f'}]},
+  blind:ab(['#f0785e','#fffaf3'],['#3f7fb4','#fffaf3'],['#f4c650','#fffaf3']), fishrug:ab(['#f0876a','#fdf0d8'],['#3f8fb8','#fdf0d8'],['#f2b84c','#fffaf3']), lighthouse:ab(['#e2503f','#fffaf3'],['#2f6fa8','#fffaf3'],['#2f9a8c','#fdeac8']), buoy:ab(['#e2503f','#fffaf3'],['#2f7fb4','#fffaf3'],['#f0a03c','#fffaf3']),
+  boat:ab(['#3f9c9a','#fffaf3'],['#e2604b','#f7e9cd'],['#f0b84a','#3f6f9c']), palm:ab(['#5fa85a','#f0dcae'],['#8fbf4c','#e2604b'],['#3f9a86','#6fa3cc']), shellbed:ab(['#f4a3a8','#fff3e6'],['#b8a2dc','#fdf2e2'],['#f0c46a','#fffaf3']),
   curtains:{sw:['#e7bb5f','#dc938c','#72b9aa'], p:STYLE.curtains.map(s => s.p)},
   rug:{sw:['#dc938c','#72b9aa','#9d8fc7'], p:STYLE.rug.map(s => s.p)},
   bed:{sw:['#8fb1d6','#e3b65a','#dc938c'], p:STYLE.bed.map(s => s.p)},
   plant:{sw:['#d67d56','#6f8fc9','#f3ece2'], p:[{}, {pot:'#6f8fc9', pot2:'#56739f'}, {pot:'#f3ece2', pot2:'#d6cbbd'}]},
   shelf:{sw:['#c48a5a','#efe6da','#94603f'], p:[{}, {wood:'#efe6da'}, {wood:'#94603f'}]},
   lamp:{sw:['#f7e9cd','#bfe3d2','#f4c4c8'], p:[{}, {cre:'#bfe3d2'}, {cre:'#f4c4c8'}]},
-  perch:{sw:['#72b9aa','#dc938c','#e3b65a'], p:[{}, {teal:'#dc938c'}, {teal:'#e3b65a'}]},
-  photo:{sw:['#94603f','#d9a441','#efe6da'], p:[{}, {walnut:'#d9a441'}, {walnut:'#efe6da'}]},
-  scratch:{sw:['#e2604b','#f4c650','#f2a7b0'], p:[{}, {cre:'#bfe3d2', red:'#f4c650'}, {cre:'#d8cdf0', red:'#f2a7b0'}]},
   lights:{sw:['#e2604b','#f4c650','#72b9aa'], p:[{}, {}, {}], bulbs:[['#e2604b','#f4c650','#72b9aa','#f2a7b0','#9d8fc7'], ['#f4c650','#ffb35a','#ffe08a'], ['#72b9aa','#8fb1d6','#9d8fc7','#ffffff']]},
   yarnball:ab(['#e2604b','#fff'],['#72b9aa','#fff'],['#9d8fc7','#fff']), mouse:ab(['#b8b2c0','#e2604b'],['#c79670','#72b9aa'],['#f3ece2','#9d8fc7']), ball:ab(['#e2604b','#fffaf3'],['#6f9ad0','#f4c650'],['#74a65c','#fffaf3']), feather:ab(['#72b9aa','#e2604b'],['#f2a7b0','#9d8fc7'],['#e3b65a','#6f8fc9']),
   kmat:ab(['#e2604b','#fffaf3'],['#6f9ad0','#fffaf3'],['#74a65c','#f7e9cd']), stove:ab(['#fbf3e4','#e2604b'],['#8fcfc4','#f4c650'],['#e2604b','#fbf3e4']), counter:ab(['#8fcfc4','#e9c9a0'],['#fbf3e4','#b07d56'],['#e8a08e','#fbf3e4']), fridge:ab(['#f2a7a0','#fff'],['#a9d6cf','#fff'],['#fbf3e4','#fff']),
@@ -2084,13 +2199,16 @@ const DECO = {
   pmat:ab(['#f2a7a0','#a9c9ea'],['#c9bfe7','#f6c6cc'],['#9fd6b8','#f4b48a']), tower:ab(['#72b9aa','#f7e9cd'],['#e8897e','#fbf3e4'],['#8f84c4','#f4dc90']), tunnel:ab(['#e2604b','#f4c650'],['#5a8fd0','#fffaf3'],['#9d8fc7','#f2a7b0']), ballpit:ab(['#6f9ad0','#fffaf3'],['#f2a7b0','#fffaf3'],['#74a65c','#f4dc90']), ptrain:ab(['#e2604b','#f4c650'],['#5a7ac0','#f2a7b0'],['#3f8a6c','#f4c650']), slide:ab(['#f4c650','#e2604b'],['#72b9aa','#f7e9cd'],['#f2a7b0','#9d8fc7']), disco:ab(['#f2a7b0','#fff'],['#8fd4f5','#fff'],['#f4c650','#fff']), castle:ab(['#cf9a62','#e2604b'],['#c9a987','#6f9ad0'],['#e0b48a','#9d8fc7']),
 };
 DECO.yarnball.p.forEach(p => { p.b = '#ffffff'; });
+MORE_WALLS.forEach((w, i) => { const n = i + 8, hedge = n >= 20 && n < 24, tile = n === 9 || (n >= 16 && n < 20) || (n >= 27 && n < 30) || n >= 33; DECO.walls.sw.push(hedge ? w.p.g1 || w.p.sageL : tile ? w.p.sageL : w.p.wl); DECO.walls.p.push(w.p); DECO.walls.bg.push(w.bg); });   
+MORE_FLOORS.forEach(p => { DECO.floor.sw.push(p.flA || (luma(p.fl) > 236 ? p.fl2 : p.fl)); DECO.floor.p.push(p); });
 
 
 
 const MOVE = {
   rug:{fp:[12,13,28,29], flat:1, fn:rugD}, cushion:{fp:[16,16,24,24], fn:cushionD}, bed:{fp:[6,26,16,36], fn:bedD}, plant:{fp:[1,1,6,6], fn:plantD},
-  lamp:{fp:[1,12,5,16], fn:lampD}, perch:{fp:[1,28,8,37], fn:perchD}, scratch:{fp:[12.5,1.5,16.5,5.5], fn:scratchD}, crates:{fp:[23,1,33.5,7], fn:cratesD}, bowls:{fp:[24,31,31,37.5], fn:bowlsD},
+  lamp:{fp:[1,12,5,16], fn:lampD}, crates:{fp:[23,1,33.5,7], fn:cratesD}, bowls:{fp:[24,31,31,37.5], fn:bowlsD},
   yarnball:{fp:[31,20,35,24], toy:1, fn:toyYarnD}, mouse:{fp:[31,20,35,24], toy:1, fn:toyMouseD}, ball:{fp:[31,20,35,24], toy:1, fn:toyBallD}, feather:{fp:[31,20,35,24], fn:toyFeatherD},
+  fishrug:{fp:[5,13,34,30], flat:1, fn:fishrugD}, lighthouse:{fp:[1,1,10,10], fn:lighthouseD, front:lighthouseF}, boat:{fp:[19,1.5,37,10], fn:boatD, front:boatF}, palm:{fp:[1,33,7,39], fn:palmD}, shellbed:{fp:[28.5,11.4,37.5,19.4], fn:shellbedD},
   kmat:{fp:[13,25,27,33], flat:1, fn:kmatD}, stove:{fp:[2,0,11,8], fn:stoveD}, counter:{fp:[11.7,0,28.3,8.6], fn:counterD}, fridge:{fp:[29,0,38,8], fn:fridgeD}, ktable:{fp:[20,13,30,23], fn:ktableD}, tank:{fp:[1,9,7,15], fn:tankD},
   stones:{fp:[7,8,24,38], flat:1, fn:stonesD}, flowers:{fp:[3,1,19,7], fn:flowersD}, pond:{fp:[22,20,36,34], fn:pondD}, bench:{fp:[1,16,8,30], fn:benchD}, birdhouse:{fp:[23.5,1.5,29,7], fn:birdhouseD}, ftree:{fp:[30.5,2.5,37.5,9.5], fn:ftreeD}, swing:{fp:[4,31.4,16.4,38], fn:swingD},
   lrug:{fp:[10,14,30,31], flat:1, fn:lrugD}, bookcase:{fp:[1,0,14,6], fn:bookcaseD}, fireplace:{fp:[15.2,0,29.8,9.4], fn:fireplaceD}, armchair:{fp:[30,12,39.4,21], fn:armchairD}, globe2:{fp:[31,2,37,8], fn:globe2D}, desk:{fp:[1,17,9,31], fn:deskD}, gclock:{fp:[1,7,6.2,13.2], fn:gclockD},
@@ -2099,42 +2217,43 @@ const MOVE = {
   pmat:{fp:[9,11,29,31], flat:1, fn:pmatD}, tower:{fp:[1,1,13,13], fn:towerD}, tunnel:{fp:[15,29.8,33.4,37.2], fn:tunnelD}, ballpit:{fp:[22,11,36,24], fn:ballpitD, front:ballpitF}, ptrain:{fp:[14,1.4,30,9.4], fn:ptrainD}, slide:{fp:[1,16,8.4,33.4], fn:slideD}, castle:{fp:[30,1,39,10.2], fn:castleD, front:castleF},
 };
 
-const WALLT = {photo:photoD, lights:lightsStringD, shelf:shelfD, curtains:ITEM_FN.curtains, kclock:kclockD, pans:pansD, glights:glightsD, painting:paintingD, mobile:mobileD, disco:discoD};
+const WALLT = {blind:blindD, buoy:buoyD, lights:lightsStringD, shelf:shelfD, curtains:ITEM_FN.curtains, kclock:kclockD, pans:pansD, glights:glightsD, painting:paintingD, mobile:mobileD, disco:discoD};
 for (const k in WALLT) ITEM_FN[k] = WALLT[k]; for (const k in MOVE) ITEM_FN[k] = MOVE[k].fn;
 
 
 const T_ = (id, cost) => ({id, cost});
 const AREAS = [
-  {id:'room', name:"MISO'S ROOM", kind:'home', sky:'day', win:1, sign:'bed', reward:3, def:{walls:0, floor:0}, base:['cushion','crates','bowls','yarnball'], cat:[20,20,2,'sit','cushion'],
+  {id:'room', name:"MISO'S ROOM", kind:'home', sky:'day', win:1, shape:'cross', view:'city', sign:'bed', reward:3, def:{walls:0, floor:0}, base:['cushion','crates','bowls','yarnball'], cat:[20,20,2,'sit','cushion'],
     tasks:[T_('curtains',1), T_('rug',1), T_('bed',2), T_('plant',2), T_('shelf',2), T_('lamp',2)]},
-  {id:'blue', name:'THE BLUE ROOM', kind:'home', sky:'day', win:1, sign:'perch', reward:3, def:{walls:2, floor:1, curtains:2, rug:2, bed:1}, base:['cushion','crates','bowls','feather'], cat:[20,20,2,'sit','cushion'],
-    tasks:[T_('curtains',2), T_('rug',2), T_('perch',3), T_('photo',2), T_('scratch',3), T_('lights',3)]},
-  {id:'kitchen', name:'THE KITCHEN', kind:'tile', sky:'dawn', win:1, sign:'stove', reward:3, def:{walls:4, floor:3}, base:['cushion','bowls','mouse'], at:{cushion:[-12,12], mouse:[2,-8], bowls:[4,1]}, cat:[20,20,2,'sit','cushion'],
+  {id:'blue', name:'THE BLUE ROOM', kind:'cabin', sky:'day', win:1, shape:'wide', view:'sea', sign:'buoy', reward:3, def:{walls:8, floor:6}, base:['shellbed','boat','bowls','feather'], at:{shellbed:[-2,19.5], bowls:[-11,.5], feather:[4,-1]}, cat:[33,15.6,2,'sit','shellbed'],
+    tasks:[T_('blind',2), T_('fishrug',2), T_('lighthouse',3), T_('buoy',2), T_('palm',3), T_('lights',3)]},
+  {id:'kitchen', name:'THE KITCHEN', kind:'tile', sky:'dawn', win:1, shape:'arch', view:'hills', sign:'stove', reward:3, def:{walls:4, floor:3}, base:['cushion','bowls','mouse'], at:{cushion:[-12,12], mouse:[2,-8], bowls:[4,1]}, cat:[20,20,2,'sit','cushion'],
     tasks:[T_('kmat',1), T_('stove',2), T_('kclock',1), T_('counter',2), T_('tank',2), T_('ktable',3), T_('pans',2), T_('fridge',3)]},
-  {id:'garden', name:'THE GARDEN', kind:'hedge', sky:'day', sign:'birdhouse', bg:'#cfe8f0', reward:3, def:{walls:1, floor:5}, base:['bowls','ball'], at:{bowls:[-10,-6], ball:[-20,-10]}, cat:[17,27,0,'sit','floor'],
+  {id:'garden', name:'THE GARDEN', kind:'hedge', sky:'day', sign:'birdhouse', reward:3, def:{walls:20, floor:5}, base:['bowls','ball'], at:{bowls:[-10,-6], ball:[-20,-10]}, cat:[17,27,0,'sit','floor'],
     tasks:[T_('stones',1), T_('flowers',2), T_('bench',2), T_('pond',3), T_('ftree',2), T_('glights',1), T_('birdhouse',2), T_('swing',3)]},
-  {id:'library', name:'THE LIBRARY', kind:'panel', sky:'dusk', win:1, sign:'globe2', reward:4, def:{walls:5, floor:4}, base:['cushion','bowls','yarnball'], at:{cushion:[0,8], yarnball:[-18,-6], bowls:[7,0]}, cat:[20,20,2,'sit','cushion'],
+  {id:'library', name:'THE LIBRARY', kind:'panel', sky:'dusk', win:1, shape:'gothic', view:'autumn', sign:'globe2', reward:4, def:{walls:5, floor:4}, base:['cushion','bowls','yarnball'], at:{cushion:[0,8], yarnball:[-18,-6], bowls:[7,0]}, cat:[20,20,2,'sit','cushion'],
     tasks:[T_('lrug',1), T_('bookcase',3), T_('desk',2), T_('armchair',2), T_('painting',1), T_('gclock',2), T_('globe2',2), T_('fireplace',3)]},
-  {id:'bath', name:'THE BATHROOM', kind:'tile', sky:'day', win:1, sign:'duck2', reward:4, def:{walls:2, floor:3}, base:['bowls','ball'], at:{ball:[-4,-7]}, cat:[20,17,0,'sit','floor'],
+  {id:'bath', name:'THE BATHROOM', kind:'scale', sky:'day', win:1, shape:'round', view:'peaks', sign:'duck2', reward:4, def:{walls:9, floor:13, bmat:1, bsink:1}, base:['bowls','ball'], at:{ball:[-4,-7]}, cat:[20,17,0,'sit','floor'],
     tasks:[T_('bmat',1), T_('bsink',2), T_('duck2',1), T_('laundry',2), T_('tub',3), T_('fern',2), T_('towels',2), T_('washer',3)]},
-  {id:'attic', name:'THE ATTIC', kind:'plank', sky:'night', win:1, sign:'gramo', reward:4, def:{walls:6, floor:1}, base:['cushion','bowls','mouse'], at:{cushion:[0,0], bowls:[-22,1], mouse:[2,-6]}, cat:[20,20,2,'sit','cushion'],
+  {id:'attic', name:'THE ATTIC', kind:'plank', sky:'night', win:1, shape:'half', view:'moon', sign:'gramo', reward:4, def:{walls:6, floor:1}, base:['cushion','bowls','mouse'], at:{cushion:[0,0], bowls:[-22,1], mouse:[2,-6]}, cat:[20,20,2,'sit','cushion'],
     tasks:[T_('arug',1), T_('boxc',1), T_('trunk',2), T_('mobile',1), T_('hammock',2), T_('scope',3), T_('gramo',3), T_('piano',3)]},
-  {id:'play', name:'THE PLAYROOM', kind:'stripe', sky:'day', win:1, sign:'castle', reward:5, def:{walls:7, floor:2}, base:['bowls','feather'], at:{bowls:[-22,2.4], feather:[-17,-7]}, cat:[17,22,0,'sit','floor'],
+  {id:'play', name:'THE PLAYROOM', kind:'stripe', sky:'day', win:1, shape:'cloud', view:'rainbow', sign:'castle', reward:5, def:{walls:7, floor:18}, base:['bowls','feather'], at:{bowls:[-22,2.4], feather:[-17,-7]}, cat:[17,22,0,'sit','floor'],
     tasks:[T_('pmat',1), T_('tunnel',2), T_('slide',2), T_('ptrain',2), T_('disco',1), T_('ballpit',2), T_('castle',2), T_('tower',3)]},
 ];
 
 const ROOM_AT = AREAS.map((a, i) => AREAS.slice(0, i + 1).reduce((n, q) => n + q.tasks.reduce((m, k) => m + k.cost, 0), 0));
-const ANCHOR = {curtains:[0.5,24,46], shelf:[0.5,7,52], photo:[35,6,24], lights:[22,0,57], walls:[30,0,30], floor:[32,32,0], kclock:[19,0,46], pans:[0,8,40], glights:[24,0,44], painting:[23,0,42], mobile:[22,0,44], disco:[0,0,44], window:[0.5,24,37]};
+const ANCHOR = {curtains:[0.5,24,46], shelf:[0.5,7,52], blind:[0.5,24,50], buoy:[17,0,36], lights:[22,0,57], walls:[30,0,30], floor:[32,32,0], kclock:[19,0,46], pans:[0,8,40], glights:[24,0,44], painting:[23,0,42], mobile:[22,0,44], disco:[0,0,44], window:[0.5,24,37]};
 ANCHOR.bsink = [18.4,3,20];
 
+const curtainsD = () => { wallL(32,36,12,56,(x,y,v,z) => curtainPix(x-18,z)); wallL(12,16,12,56,(x,y,v,z) => curtainPix(66-x,z)); };
 
-function roomBaseD(A, own, deco, bare, on){ const st = {id:'fr', key:3}, pal = k => (DECO[k].p[deco[k]||0]) || {}, bg = A.bg || DECO.walls.bg[deco.walls||0], has = k => own[k] && A.tasks.some(q => q.id === k);
+function roomBaseD(A, own, deco, bare, on){ const pal = k => (DECO[k].p[deco[k]||0]) || {}, bg = DECO.walls.bg[deco.walls||0], has = k => own[k] && A.tasks.some(q => q.id === k);
   withPal(Object.assign({}, pal('walls'), pal('floor'), {bg}), () => {
     
     if (!bare){ R(0,0,W,H,PD.bg); glow(90, 126, 104, lite(PD.bg,.35), 9); glow(90, 126, 70, lite(PD.bg,.6), 5); } ell(90, 192, 76, 5, shade(PD.bg,.92));
-    outlined(W,H,() => shellK(A.kind, A.sky, A.win));
-    if (A.win){ withPal(own.curtains ? pal('curtains') : {}, () => outlined(W,H,() => windowD(st, A.sky, own.curtains))); if (own.curtains) outlined(W,H,rodD); outlined(W,H,sillD); }
-    for (const k of ['shelf','kclock','pans','painting','glights','mobile','disco']) if (has(k)) withPal(pal(k), () => outlined(W,H,() => ITEM_FN[k](on && on[k])));
+    outlined(W,H,() => shellK(A.kind, A.sky, A.win && A.shape));
+    if (A.win){ outlined(W,H,() => windowK(A)); if (own.curtains) withPal(pal('curtains'), () => { outlined(W,H,curtainsD); outlined(W,H,rodD); }); outlined(W,H,() => sillK(A)); }
+    for (const k of ['blind','buoy','shelf','kclock','pans','painting','glights','mobile','disco']) if (has(k)) withPal(pal(k), () => outlined(W,H,() => ITEM_FN[k](on && on[k])));
     if (has('lights')) lightsStringD(); }); }
 
 
@@ -2168,7 +2287,8 @@ const ACTS = {
   cushion:[A_('knead',[20,20,2]), A_('nap',[20,20,2])], crates:[A_('proud',[28,4,16.8]), A_('nap',[28,4,16.8])],
   bowls:[A_('eat',[30.6,30,0]), A_('drink',[30.6,33.6,0])], yarnball:[A_('bat',[36,23,0]), A_('hug',[33,22,0])], mouse:[A_('bat',[37,23,0],{s:'squeak'}), A_('chase',[33,22,0],{s:'squeak'})], ball:[A_('bat',[37,23,0]), A_('chase',[33,22,0])], feather:[A_('leap',[36.4,23.6,0],{s:'soft'}), A_('swat',[36.4,23.6,0],{s:'soft'})],
   rug:[A_('roll',[20,21,0]), A_('zoom',[20,21,0],{r:9})], bed:[A_('nap',[11,31,4]), A_('knead',[11,31,4])], plant:[A_('sniff',[9,6.4,0]), A_('swat',[9,6.4,0],{s:'leaf'})], shelf:[A_('knock',[6,9,0],{c:'#e2604b'})], lamp:[A_('press',[7.6,15,0],{s:'click'})],
-  perch:[A_('proud',[3.1,31,22.4]), A_('nap',[3.1,31,22.4])], photo:[A_('swat',[33,10,0],{s:'wood'})], scratch:[A_('scratch',[17.6,4.6,0]), A_('swat',[18.4,5.6,0],{s:'soft'})], lights:[A_('press',[22,8.6,0],{s:'click', up:1})],
+  blind:[A_('press',[7,22,0],{s:'cloth', up:1})], fishrug:[A_('roll',[17,21.4,0]), A_('bat',[27,21.4,0],{s:'cloth', still:1})], lighthouse:[A_('proud',[5.5,5.5,22],{in:1}), A_('nap',[5.5,5.5,22],{in:1}), A_('press',[10.6,12,0],{s:'click'})], buoy:[A_('swat',[16.4,9,0],{s:'wood'}), A_('leap',[16.4,9,0],{s:'soft'})],
+  boat:[A_('peek',[27,5.8,3],{in:1}), A_('nap',[26.6,5.8,5],{in:1})], palm:[A_('scratch',[9,36,0]), A_('leap',[9,36,0],{s:'fruit'})], shellbed:[A_('knead',[33,15.6,2]), A_('nap',[33,15.6,2])], lights:[A_('press',[22,8.6,0],{s:'click', up:1})],
   kmat:[A_('roll',[20,29,0]), A_('loaf',[20,29,0])], stove:[A_('press',[8,11,0],{s:'gas'}), A_('sniff',[8,11,0],{fx:'steam'})], counter:[A_('drink',[24,5,12.6],{on:1}), A_('proud',[15.4,4.6,12.6])], fridge:[A_('raid',[34,11.4,0],{on:1}), A_('proud',[33.5,4,32])], ktable:[A_('knock',[28,21,12],{c:'#e98b40', round:1}), A_('loaf',[27.6,20.4,12])],
   kclock:[A_('watch',[20,11.4,0],{s:'tick'})], pans:[A_('leap',[10.4,9.4,0],{s:'clang'})], tank:[A_('fish',[10.4,13.4,0]), A_('proud',[4,12,20.2])],
   stones:[A_('stones',[9,36,0])], flowers:[A_('sniff',[12,10,0]), A_('leap',[8,10,0],{s:'soft'})], pond:[A_('fish',[37,29,0]), A_('drink',[36.6,24,0])], bench:[A_('nap',[4.6,23,6.4]), A_('loaf',[4.6,26,6.4])], birdhouse:[A_('watch',[28,10.4,0],{s:'bird'}), A_('leap',[28,10.4,0],{s:'bird'})], ftree:[A_('scratch',[32,12,0]), A_('leap',[32,12,0],{s:'fruit'})], swing:[A_('ride',[10.2,34.6,8.4],{on:1})], glights:[A_('press',[22,9.6,0],{s:'click', up:1})],
@@ -2566,13 +2686,22 @@ const toneIn = (f, d, dur, vel, type) => { const ac = RC.audio.ctx(); if (ac) to
 const easeOutBack = k => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(k-1,3) + c1*Math.pow(k-1,2); };
 const buzz = ms => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch(e){} };
 
+
+const CABIN = {curtains:'blind', rug:'fishrug', perch:'lighthouse', photo:'buoy', scratch:'palm'};
+function toCabin(S){ const b = S.built.blue || {}, own = Object.keys(CABIN).filter(k => b[k]); if (own.length || (S.deco.blue && S.deco.blue.curtains != null)){ own.forEach(k => { b[CABIN[k]] = b[k]; delete b[k]; });
+    for (const p of ['deco','place','cats','on']) if (S[p]) delete S[p].blue; for (const k of ['perch0','perch1','photo0','scratch0','scratch1']) if (S.mo[k]){ delete S.mo[k]; S.mo[CABIN[k.slice(0,-1)] + k.slice(-1)] = 1; } }
+  
+  for (const [room, id, was] of [['garden','walls',1],['bath','walls',2],['bath','floor',3],['play','floor',2]]){ const d = S.deco[room]; if (d && d[id] === was) d[id] = AREAS.find(a => a.id === room).def[id]; } }
+const swOf = (room, id, cur) => { const p = PICKS[room] && PICKS[room][id]; return p ? cur == null || p.includes(cur) ? p : [...p, cur] : DECO[id] ? DECO[id].sw.map((_, i) => i) : null; };   
+
 function startGame(el){
   
   let clock = performance.now()/1000; const FULL = 'full' in el.dataset;   
   const KEY = 'radiocat-yarnpop-v5', now = () => clock, today = () => new Date().toDateString();
   const fresh = () => ({lvl:0, stars:0, area:0, built:{}, deco:{}, cats:{}, seen:{}, album:{}, opened:{}, place:{}, gift:'', boosts:0, win:0, acc:null, at:0, mo:{}, on:{}, bond:0, coat:'ginger', prefs:{sound:1, music:1, motion:1, signs:1, pace:1}});
   let S = fresh(); try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s.lvl === 'number') { S = Object.assign(fresh(), s, {prefs:Object.assign(fresh().prefs, s.prefs||{})});
-      if (s.at == null) S.at = S.area; if (S.area < AREAS.length-1 && S.opened[AREAS[S.area].id]) S.at = ++S.area; } } catch(e){}   
+      if (s.at == null) S.at = S.area; if (S.area < AREAS.length-1 && S.opened[AREAS[S.area].id]) S.at = ++S.area;   
+      toCabin(S); } } catch(e){}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
   const sysLess = matchMedia('(prefers-reduced-motion: reduce)').matches, less = () => sysLess || !S.prefs.motion;
   let press = null, modeT = 0, lastMode = 'home', trans = -9, shakeT = -9, praise = null, shown = null, shownT = 0, roomBump = -9, starShake = -9;
@@ -2961,12 +3090,11 @@ function startGame(el){
   let held = null, settle = null, poke = null, hov = null, demo = null, demoN = 0, idleT = now();
   let rolling = null, pin = null, demoTap = 0; const touched = {}, amp = {};   
   const placeOf = id => rolling && rolling.id === id ? rolling.pos : (S.place[area().id] || {})[id] || (area().at || {})[id] || [0, 0];
-  const moverOf = id => id === 'photo' ? 'crates' : id;   
-  const offOf = id => { const m = moverOf(id); return MOVE[m] ? placeOf(m) : [0, 0]; };
+  const offOf = id => MOVE[id] ? placeOf(id) : [0, 0];
   
   const heldLift = () => { const k = clamp((now() - held.t0)/.13, 0, 1); return held.soft && !held.moved ? 0 : less() ? 5 : Math.round(5*easeOutBack(k)); };
-  const liftOf = id => { const m = moverOf(id); if (held && held.id === m) return heldLift(); if (settle && settle.id === m) return settle.lift; if (demo && demo.id === m) return demo.lift; return 0; };
-  const offLive = id => { const m = moverOf(id); if (held && held.id === m) return [held.du, held.dv]; if (settle && settle.id === m) return settle.pos; if (demo && demo.id === m) return demo.pos; return offOf(id); };
+  const liftOf = m => { if (held && held.id === m) return heldLift(); if (settle && settle.id === m) return settle.lift; if (demo && demo.id === m) return demo.lift; return 0; };
+  const offLive = m => { if (held && held.id === m) return [held.du, held.dv]; if (settle && settle.id === m) return settle.pos; if (demo && demo.id === m) return demo.pos; return offOf(m); };
   const movables = () => { const own = built(), a = area(); return [...a.tasks.filter(k => own[k.id] && MOVE[k.id]).map(k => k.id), ...a.base]; };   
   const wallIds = () => area().tasks.filter(k => built()[k.id] && WALLT[k.id]).map(k => k.id);
   
@@ -3003,21 +3131,21 @@ function startGame(el){
   
   function roomOrder(skip){ const depth = id => { const f = MOVE[id].fp, [du, dv] = placeOf(id); return MOVE[id].flat ? -99 : (f[0]+f[2] + f[1]+f[3])/2 + du + dv; };
     return movables().filter(id => id !== skip).sort((a,b) => depth(a) - depth(b)); }
-  function drawItem(id, ox, oy){ ox += wobOf(id); g.drawImage(itemLayer(id).cv, ox, oy); if (id === 'crates' && built().photo) g.drawImage(itemLayer('photo').cv, ox + wobOf('photo'), oy); }
+  function drawItem(id, ox, oy){ ox += wobOf(id); g.drawImage(itemLayer(id).cv, ox, oy); }
   
   function drawLive(id, ox, oy, t){ const fn = LIVE[id]; if (!fn && id !== 'swing' && id !== 'hammock') return; const p = DECO[id] ? DECO[id].p[deco()[id]||0] : {}; g.save(); g.translate(Math.round(ox) + wobOf(id), Math.round(oy));
     withPal(p, () => { if (fn) fn(less() ? 0 : t, isOn(id), t - (touched[id] == null ? -99 : touched[id]), PD.a, PD.b); else if (isOn(id)) (id === 'swing' ? () => swingSeat(M.swing) : () => hammockCloth(M.swing))(); }); g.restore(); }
   
   const RIMC = {}; let miso_i = -1;
-  function rimOf(id){ const L = itemLayer(id), ph = id === 'crates' && built().photo ? itemLayer('photo') : null, key = id + (ph ? '+' : '') + '|' + (deco()[id] || 0) + (MOVE[id].fn.length && isOn(id) ? 'o' : ''); if (RIMC[key]) return RIMC[key];
-    const cv = off(W,H), c = cv.getContext('2d'), at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (L.mask[y*W + x] || (ph && ph.mask[y*W + x])); c.fillStyle = AB.pap0;
+  function rimOf(id){ const L = itemLayer(id), key = id + '|' + (deco()[id] || 0) + (MOVE[id].fn.length && isOn(id) ? 'o' : ''); if (RIMC[key]) return RIMC[key];
+    const cv = off(W,H), c = cv.getContext('2d'), at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && L.mask[y*W + x]; c.fillStyle = AB.pap0;
     for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (!at(x, y) && (at(x-1, y) || at(x+1, y) || at(x, y-1) || at(x, y+1))) c.fillRect(x, y, 1, 1);
     return RIMC[key] = cv; }
   
   const floorDots = () => { for (let u=4; u<40; u+=4) for (let v=4; v<40; v+=4){ const [x, y] = SD(u, v, 0); R(x - 1, y, 2, 1, 'rgba(255,250,242,.5)'); } };
   let orderNow = [];
   
-  function misoAt(order){ const seat = M.seatNow || M.inn || M.on, mv = seat && moverOf(seat); if (mv && MOVE[mv] && !MOVE[mv].flat && order.includes(mv)) return order.indexOf(mv);
+  function misoAt(order){ const seat = M.seatNow || M.inn || M.on, mv = seat; if (mv && MOVE[mv] && !MOVE[mv].flat && order.includes(mv)) return order.indexOf(mv);
     const [u, v] = M.pos(), [x, y] = M.xy(); let ci = -1; order.forEach((id, i) => { if (MOVE[id].flat){ ci = i; return; } const f = MOVE[id].fp, [a, b] = placeOf(id), [ox, oy] = scrOf([a, b]), bb = itemLayer(id).bb; if (bb.x0 + ox > x + 17 || bb.x0 + bb.w + ox < x - 17 || bb.y0 + oy > y + 3 || bb.y0 + bb.h + oy < y - 38) return;
       const front = f[0]+a >= u-.3 || f[1]+b >= v-.3, back = u >= f[2]+a-.3 || v >= f[3]+b-.3; if (back === front ? (f[0]+f[1]+f[2]+f[3])/2 + a + b <= u + v : back) ci = i; }); return ci; }
   function composeRoom(skip, grid){ const own = built(), dc = deco(), on = {}; wallIds().forEach(id => { on[id] = isOn(id); }); const bk = area().id + JSON.stringify([own, dc, on, wide]);
@@ -3028,7 +3156,7 @@ function startGame(el){
   
   function pickAt(x, y){ const order = roomOrder('').reverse(), rx = Math.round(x), ry = Math.round(y) - ROOM_DY;
     for (const [sx, sy] of [[0,0],[2,0],[-2,0],[0,2],[0,-2]]) for (const id of order){ const [ox, oy] = scrOf(placeOf(id)), lx = rx + sx - ox, ly = ry + sy - oy;
-      if (lx < 0 || ly < 0 || lx >= W || ly >= H) continue; if (itemLayer(id).mask[ly*W + lx] || (id === 'crates' && built().photo && itemLayer('photo').mask[ly*W + lx])) return id; }
+      if (lx < 0 || ly < 0 || lx >= W || ly >= H) continue; if (itemLayer(id).mask[ly*W + lx]) return id; }
     return null; }
   
   function footD(id, du, dv, ok){ const f = MOVE[id].fp, m = 1.5, c = [SD(f[0]+du-m, f[1]+dv-m, 0), SD(f[2]+du+m, f[1]+dv-m, 0), SD(f[2]+du+m, f[3]+dv+m, 0), SD(f[0]+du-m, f[3]+dv+m, 0)];
@@ -3055,12 +3183,12 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     for (const [x, y, dx, dy] of arrowSpots(id, pos)){ const X = clamp(x + dx*q*2, 8, 172) - 3, Y = y + dy*q - 3;
       obF(X, Y, 6, 6, () => spr(dy > 0 ? ARROW : ARROW_UP, {w:AB.gold[1]}, X, Y, dx < 0), 'arr', 'ARR' + dx + dy); } }
   
-  const bubMover = () => { const m = bubble && moverOf(bubble.id); return m && MOVE[m] && movables().includes(m) ? m : null; };
+  const bubMover = () => { const m = bubble && bubble.id; return m && MOVE[m] && !MOVE[m].fixed && movables().includes(m) ? m : null; };
   function drawPoke(t){ if (held && held.moved) return; const bm = bubMover(), id = held && !held.soft ? held.id : bm || (!bubble && poke && t >= poke.t0 && t < poke.t0 + poke.d ? poke.id : null); if (!id || !movables().includes(id)) return;
     arrowsD(id, offLive(id), t, (t - (held ? held.t0 : bm === id ? bubble.a0 || bubble.t0 : poke.t0))/.16); }
   
   const DEMO = {in:.35, grab:.6, go:1.4, stay:1.75, back:2.45, end:2.8};
-  function demoPick(){ const seat = moverOf(M.on), all = movables().filter(id => !MOVE[id].flat && !MOVE[id].fixed && !MOVE[id].toy), last = area().tasks.map(k => k.id).filter(id => built()[id] && all.includes(id)).reverse(); let sit = null;
+  function demoPick(){ const seat = M.on, all = movables().filter(id => !MOVE[id].flat && !MOVE[id].fixed && !MOVE[id].toy), last = area().tasks.map(k => k.id).filter(id => built()[id] && all.includes(id)).reverse(); let sit = null;
     for (const id of [...new Set([...last, ...all])]){ const [du, dv] = placeOf(id), f = MOVE[id].fp; let best = null, bs = 0;   
       for (const [a, b] of [[1,0],[0,1],[0,-1],[-1,0]]){ let n = 0; while (n < 7 && fits(id, du + a*(n+1), dv + b*(n+1))) n++; if (n < 4) continue;
         const sc = 60 + n*2 - Math.hypot((f[0]+f[2])/2 + du + a*n - 20, (f[1]+f[3])/2 + dv + b*n - 20); if (sc > bs){ bs = sc; best = {id, from:[du, dv], by:[a*n, b*n]}; } }
@@ -3068,7 +3196,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     return sit; }
   function stepDemo(t){ if (UNDER || mode !== 'home' || tab !== 'home' || (S.seen.tap && (S.seen.drag || S.lvl < 3)) || held || settle || decoOn || bubble || starFly || hov || t - trans < 1){ if (demo){ demo = null; idleT = t; } return; }
     if (!S.seen.tap && !(demo && demo.id)){   
-      if (!demo){ if (t - idleT < (demoTap ? 6 : 2.2) || !M.idle()) return; const id = demoTap % 2 && area().win ? 'window' : movables().find(q => MOVE[q].toy) || 'cushion'; demo = {tap:id, t0:t}; } const k = t - demo.t0; if (k > .75 && !demo.did){ demo.did = 1; touched[demo.tap] = t; M.go(demo.tap); } if (k > 1.5){ demo = null; demoTap++; idleT = t; } return; }
+      if (!demo){ if (t - idleT < (demoTap ? 6 : 2.2) || !M.idle()) return; const id = demoTap % 2 && area().win ? 'window' : movables().find(q => MOVE[q].toy) || movables().find(q => ACTS[q]); demo = {tap:id, t0:t}; } const k = t - demo.t0; if (k > .75 && !demo.did){ demo.did = 1; touched[demo.tap] = t; M.go(demo.tap); } if (k > 1.5){ demo = null; demoTap++; idleT = t; } return; }
     if (!demo){ if (t - idleT < (demoN ? Math.min(20, 3 + demoN*2) : S.lvl ? 1.8 : 3.5)) return; const d = demoPick(); if (!d){ idleT = t; return; } demo = Object.assign(d, {t0:t, pos:d.from, lift:0}); }
     const k = t - demo.t0, D = DEMO, ease = q => q*q*(3 - 2*q); if (k > D.end + .3){ demo = null; demoN++; idleT = t; return; }
     const m = less() ? 0 : k < D.grab ? 0 : k < D.go ? ease((k - D.grab)/(D.go - D.grab)) : k < D.stay ? 1 : k < D.back ? 1 - ease((k - D.stay)/(D.back - D.stay)) : 0;
@@ -3126,12 +3254,12 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   const GHOST = {};
   function homeBody(){ const under = UNDER, t = now(), a = area(), own = built(), dc = deco(); stepDemo(t); if (mode === 'home' || under) livingRoom(t);
     const lk = a.id + JSON.stringify(own) + JSON.stringify(dc), ids = movables(), skip = held ? held.id : settle ? settle.id : demo && demo.id && !under ? demo.id : '', grid = decoOn || !!(held && held.moved);
-    const key = [lk, JSON.stringify(S.place[a.id] || {}), rolling ? rolling.pos.join() : '', skip, grid ? 1 : 0, ids.concat(wallIds()).map(id => (isOn(id) ? 1 : 0) + ',' + (MOVE[id] || id === 'photo' ? wobOf(id) : 0)).join('|'), misoAt(roomOrder(skip))].join('#');
+    const key = [lk, JSON.stringify(S.place[a.id] || {}), rolling ? rolling.pos.join() : '', skip, grid ? 1 : 0, ids.concat(wallIds()).map(id => (isOn(id) ? 1 : 0) + ',' + (MOVE[id] ? wobOf(id) : 0)).join('|'), misoAt(roomOrder(skip))].join('#');
     if (key !== roomKey){ if (lk !== lookKey){ const pc = prevBG.getContext('2d'); pc.clearRect(0,0,W,H); pc.drawImage(roomBG, 0, 0); pc.drawImage(roomFG, 0, 0); if (lookKey) fadeT = t; lookKey = lk; walls0 = walls1; walls1 = groundCol(); } roomKey = key; composeRoom(skip, grid); }
     const gk0 = (t - fadeT)/.45; if (!wide) R(0,0,W,H, groundCol()); else if (gk0 >= 0 && gk0 < 1 && walls0 && walls0 !== walls1 && !less()){ g.drawImage(groundOf(walls0), -HX, -HY); g.globalAlpha = Math.sin(gk0*Math.PI/2); g.drawImage(groundOf(walls1), -HX, -HY); g.globalAlpha = 1; } else g.drawImage(groundOf(groundCol()), -HX, -HY);
     g.save(); const rb = t - roomBump; g.translate(0, ROOM_DY + (rb < .35 && !less() ? Math.round(Math.sin(rb/.35*Math.PI)*-3) : 0)); const fk = (t - fadeT)/.45;
     if (fk >= 0 && fk < 1 && !less()){ g.drawImage(prevBG, 0, 0); g.globalAlpha = Math.sin(fk*Math.PI/2); g.drawImage(roomBG, 0, 0); g.globalAlpha = 1; } else g.drawImage(roomBG, 0, 0);
-    if (winEv && !windowLive(winEv, t, a.sky === 'night')) winEv = null;
+    WINK = area().shape || 'cross'; WINTOP = own.blind ? (isOn('blind') ? 34 : 45) : 99; if (winEv && !windowLive(winEv, t, a.sky === 'night')) winEv = null;
     wallIds().forEach(id => { if (LIVE[id]) drawLive(id, 0, 0, t); });
     if (own.lights && a.id === 'blue'){ const bc = DECO.lights.bulbs[dc.lights||0], lit = isOn('lights'); BULBS.forEach(([x,u],i) => { const z = 57 - 2.2*Math.sin(Math.PI*(((u-2)/9)%1)), y = TOPD(x)-Math.round(z)+1, on = lit && (less() || ((Math.floor(t*2)+i)%3) !== 0); P(x,y, on ? bc[i%bc.length] : shade(bc[i%bc.length], lit ? .7 : .5)); if (on) P(x,y+1, lite(bc[i%bc.length],.5)); }); }
     const liveIn = (i0, i1) => { for (let i=i0; i<=i1; i++){ const id = orderNow[i]; if (id){ const [ox, oy] = scrOf(placeOf(id)); drawLive(id, ox, oy, t); } } };
@@ -3139,7 +3267,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     const nt = S.at === S.area ? nextTask() : null; ghost = null; if (nt && !starFly && !decoOn && ITEM_FN[nt.id]){ const [gx, gy] = scrOf(MOVE[nt.id] ? ghostSpot(nt.id) : offOf(nt.id)); const gs = less() ? 0 : Math.floor(t*6)%4, gk = [a.id, nt.id, dc.walls||0, dc.floor||0, gs].join('|');   
       if (!GHOST[gk]){ GHOST[gk] = off(W,H); withG(GHOST[gk].getContext('2d'), () => withPal(Object.assign({}, DECO.walls.p[dc.walls||0], DECO.floor.p[dc.floor||0]), () => ghostD(() => ITEM_FN[nt.id](), gs/6 + .01))); }
       ghost = {id:nt.id, x:Math.round(gx), y:Math.round(gy)}; g.drawImage(GHOST[gk], ghost.x, ghost.y); }
-    const happy = t < happyUntil, [x,y] = catXY(), seat = M.on || M.inn, cm = seat && moverOf(seat), riding = !!cm && !!((held && held.id === cm) || (settle && settle.id === cm) || (demo && !under && demo.id === cm));
+    const happy = t < happyUntil, [x,y] = catXY(), seat = M.on || M.inn, cm = seat, riding = !!cm && !!((held && held.id === cm) || (settle && settle.id === cm) || (demo && !under && demo.id === cm));
     const rim = !under && hov && !held && !settle && !demo && hov !== 'miso' && MOVE[hov] ? hov : null, rimD = back => { if (!rim || !movables().includes(rim)) return; const i = orderNow.indexOf(rim); if ((i <= miso_i) !== back) return; const [ox, oy] = scrOf(placeOf(rim)); g.drawImage(rimOf(rim), Math.round(ox), Math.round(oy)); };
     
     const miso = () => { const o = M.o, idle = M.idle(), pose = M.pose;
@@ -3179,16 +3307,16 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
 
   
   let fx = [], winEv = null, todo = [], hflights = [], heartPop = -9, ghost = null, gift = null, wait = 14, trainV = 1;
-  const hearts = () => Object.keys(S.mo).length, coat = () => COATS[S.coat] || undefined, groundCol = () => area().bg || DECO.walls.bg[deco().walls||0];
+  const hearts = () => Object.keys(S.mo).length, coat = () => COATS[S.coat] || undefined, groundCol = () => DECO.walls.bg[deco().walls||0];
   const colOf = id => (DECO[id] ? DECO[id].p[deco()[id]||0] : {}) || {};
-  const M = makeMiso({now, less, things: movables, isOn, off: id => { const m = moverOf(id); return MOVE[m] ? offLive(m) : [0, 0]; },
+  const M = makeMiso({now, less, things: movables, isOn, off: id => MOVE[id] ? offLive(id) : [0, 0],
     wob(id, n){ if (!id) return; const m = MOVE[id] ? id : id; touched[m] = now(); amp[m] = n || 1; }, roll: rollToy, win(kind){ if (area().win) winEv = {kind, t0:now()}; }, peek(){ touched.birdhouse = now(); amp.birdhouse = 0; }, boost(){ trainV = 5; },
     fx(kind, x, y, o){ if (fx.length < 90) fx.push(Object.assign({kind, x, y, vx:0, vy:0, life:1, t0:now(), s:Math.random()*6}, FXK[kind], o)); }, colA: id => colOf(id).a || '#dc938c', colB: id => colOf(id).b || '#f4a03c', seen: k => !!S.mo[k],
     toggle(id){ const o = S.on[area().id] || (S.on[area().id] = {}); const was = isOn(id); o[id] = was ? 0 : 1; save(); if (!was && id === 'gramo') chord([0,2,4,7], .14, .4, .06); }, meow: p => RC.sfx.meow(p),
     saveCat(c){ S.cats[area().id] = c; save(); },
     
     found(key){ if (S.mo[key]) return; S.mo[key] = 1; save(); const [x, y] = catXY(); hflights.push({x0:x, y0:y - 34 + ROOM_DY, t0:now()}); chord([4,7,9], .06, .35, .055); buzz(10); } });
-  function putMiso(){ const a = area(), c = S.cats[a.id]; let q = c; if (!q){ const [u, v, z, pose, on] = a.cat; q = {u, v, z, pose, on}; } else if (q.on && q.on !== 'floor' && !q.inn && (q.z||0) < 1 && MOVE[moverOf(q.on)] && !MOVE[moverOf(q.on)].flat){ const [du, dv] = placeOf(moverOf(q.on)); q = Object.assign({}, q, {u:q.u + du, v:q.v + dv, on:'floor'}); }
+  function putMiso(){ const a = area(), c = S.cats[a.id]; let q = c; if (!q){ const [u, v, z, pose, on] = a.cat; q = {u, v, z, pose, on}; } else if (q.on && q.on !== 'floor' && !q.inn && (q.z||0) < 1 && MOVE[q.on] && !MOVE[q.on].flat){ const [du, dv] = placeOf(q.on); q = Object.assign({}, q, {u:q.u + du, v:q.v + dv, on:'floor'}); }
     M.put(q); if (!M.on && !M.inn && M.z < .6 && !M.free(M.u, M.v)) M.floor(M.u, M.v); }
   
   function goRoom(i, quiet){ if (i < 0 || i > S.area || i === S.at) return; if (!quiet && !less()){ tabSnap = off(VW,VH); tabSnap.getContext('2d').drawImage(api.c, 0, 0); tabT = now(); } S.at = i; save(); enterRoom(); if (!quiet){ RC.sfx.whoosh(); buzz(8); } }
@@ -3198,17 +3326,17 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     const dt = Math.min(.05, t - (livingRoom.t||t)); livingRoom.t = t; trainV += (1 - trainV)*Math.min(1, dt*.8); if (!less()) LIVE.trainA = (LIVE.trainA||0) + dt*(isOn('ptrain') ? 1.1 : 0)*trainV;
     todo = todo.filter(q => { if (t < q.at) return true; q.fn(); return false; }); M.step();
     if (UNDER || !M.idle() || decoOn || bubble || held || settle || starFly || demo || less() || t - idleT < wait || t - M.since < wait) return; wait = 11 + Math.random()*10; if (M.pose === 'sleep' && Math.random() < .5){ M.since = t; return; }
-    const all = ['window', 'cushion', ...movables(), ...wallIds()].flatMap(id => (id !== 'window' || area().win) && (id !== 'cushion' || movables().includes('cushion')) ? (ACTS[id]||[]).map((_, i) => [id, i]) : []).filter(([id, i]) => S.mo[id + i]); if (all.length < 2) return; const [id, i] = all[Math.floor(Math.random()*all.length)]; M.go(id, i, 1); }
+    const all = [...(area().win ? ['window'] : []), ...movables(), ...wallIds()].flatMap(id => (ACTS[id]||[]).map((_, i) => [id, i])).filter(([id, i]) => S.mo[id + i]); if (all.length < 2) return; const [id, i] = all[Math.floor(Math.random()*all.length)]; M.go(id, i, 1); }
   
   function tapThing(id){ const t = now(); S.seen.tap = 1; idleT = t; touched[id] = t; amp[id] = 1; pin = optsOf(id) ? {id, t0:t} : null; if (id === 'miso') M.pet(); else { M.go(id); toneIn(523, 0, .05, .035, 'triangle'); toneIn(784, .04, .07, .03, 'triangle'); } buzz(8); }
-  const inWindow = (x, y) => { if (!area().win || x < 24 || x > 62) return false; const z = TOPD(Math.round(x)) + ROOM_DY - y; return z > 14 && z < 56; };
+  const inWindow = (x, y) => { const w = area().win && WINS[area().shape]; if (!w || x < w.x[0] - 3 || x > w.x[1] + 3) return false; const z = TOPD(Math.round(x)) + ROOM_DY - y; return z > 14 && z < w.z[1] + 3; };
   function drawPin(t){ if (!pin || decoOn || held) return; const k = t - pin.t0; if (k > 5.5 || k < .15) return; if (!pin.at){ const e = placePins([pin.id])[0]; if (!e) return; pin.at = e; } const p = pin.at, po = less() ? 0 : Math.round((1 - easeOutBack(clamp((k - .15)/.2, 0, 1)))*7); pinD(Object.assign({}, p, {y:p.y + po}), false, 0); }
   
   function roomArrows(){ const side = (p, name, on) => { const c = uiRound(p[0], p[1], 11, 'paper', {off:!on}); iconAt(on ? name : 'lock', c.cx - 6, c.cy - 6, null, on ? {noOl:1} : {}); }; if (S.at > 0) side(U.prev, 'left', true); if (S.at < S.area) side(U.next, 'right', true); else if (S.area < AREAS.length - 1) side(U.next, 'right', false); }
   let ghostK = '', ghostV = [0, 0]; const ghostSpot = id => { const k = area().id + id + JSON.stringify(S.place[area().id] || {}) + movables().length; if (k !== ghostK && !held && !rolling){ ghostK = k; ghostV = spotFor(id); } return ghostV; };
   
   
-  const optsOf = id => id === 'miso' ? ACC : DECO[id] ? DECO[id].sw : null;
+  const looks = id => swOf(area().id, id, deco()[id]), optsOf = id => id === 'miso' ? ACC : (looks(id) || null) && looks(id).map(i => DECO[id].sw[i]);
   const maskOfThumb = th => { if (!th.mask){ const im = th.c.getContext('2d').getImageData(0,0,W,H).data; th.mask = new Uint8Array(W*H); for (let i=0;i<W*H;i++) th.mask[i] = im[i*4+3] ? 1 : 0; } return th.mask; };
   const maskOf = id => MOVE[id] ? itemLayer(id).mask : maskOfThumb(thumbOf(id));
   function overMiso(x, y){ const [cx, cy] = catXY(), ry = y - ROOM_DY; return Math.abs(x - cx) < 12 && ry > cy - 30 && ry < cy + 3; }
@@ -3220,7 +3348,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   const decoTargets = () => [...area().tasks.filter(k => built()[k.id] && DECO[k.id]).map(k => k.id), 'walls', 'floor', 'miso'];
   
   function targetBox(id){
-    if (id === 'window') return {x0:26, y0:TOPD(42) - 52 + ROOM_DY, x1:58, y1:TOPD(42) - 22 + ROOM_DY};
+    if (id === 'window') { const w = WINS[area().shape]; return {x0:w.x[0], y0:TOPD(42) - w.z[1] + ROOM_DY, x1:w.x[1], y1:TOPD(42) - w.z[0] + ROOM_DY}; }
     if (id === 'walls') return {x0:10, y0:TOPD(90) - WALLH + ROOM_DY, x1:170, y1:TOPD(10) + ROOM_DY};
     if (id === 'floor') return {x0:10, y0:TOPD(90) + ROOM_DY, x1:170, y1:BOTD(90) + ROOM_DY};
     if (id === 'miso'){ const [x, y] = catXY(); return {x0:x - 12, y0:y - 34 + ROOM_DY, x1:x + 12, y1:y + ROOM_DY}; }
@@ -3275,13 +3403,13 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   
   function drawBubble(t){ const bg = bubbleGeo(); if (!bg) return;
     const pk = clamp((t - bubble.t0)/.2, 0, 1), po = less() ? 0 : Math.round((1 - easeOutBack(pk))*(bg.tail === 'up' ? -8 : 8)), {x, w, h, tx} = bg, y = bg.y + po;
-    const cur = deco()[bg.id] || 0;
+    const cur = looks(bg.id).indexOf(deco()[bg.id] || 0);
     obF(x, y, w, h, () => { rr(x, y, w, h, 5, AB.pap3); rr(x, y, w, h - 2, 5, AB.pap1); R(x + 4, y + 1, w - 8, 1, AB.pap0);
       if (bg.tail === 'up'){ R(tx - 2, y - 2, 5, 2, AB.pap1); P(tx, y - 3, AB.pap1); } else if (bg.tail === 'down'){ R(tx - 2, y + h, 5, 2, AB.pap3); P(tx, y + h + 2, AB.pap3); } }, 'pick' + w + bg.tail + (tx - x));
     bg.opts.forEach((o, i) => { const cx = x + 14 + i*20, sel = i === cur, pr = pressedIn(bg.x + 5 + i*20, bg.y + 3, 18, 20) ? 1 : 0, yy = y + 13 - (sel ? 1 : 0) + pr;
       ob(cx - 7, yy - 7, 15, 16, () => { disc(cx, yy + 1, 7, shade(o, .8)); disc(cx, yy, 7, o); P(cx - 3, yy - 4, lite(o, .6)); P(cx - 4, yy - 3, lite(o, .6)); P(cx - 3, yy - 3, lite(o, .35)); }, 'sw', 'SW' + o);
       if (sel){ ring(cx, yy, 9, AB.go[1]); ring(cx, yy, 10, AB.go[2]); } }); }
-  function pickColour(id, i){ const t = now(), opts = optsOf(id); deco()[id] = i;
+  function pickColour(id, i){ const t = now(), opts = optsOf(id); deco()[id] = looks(id)[i];
     save(); RC.sfx.pop(); toneIn(523*Math.pow(2, i*4/12), .02, .08, .03, 'triangle'); buzz(10); react(i ? 'heart' : 'star');
     const b = targetBox(id); bursts.push({x:(b.x0 + b.x1)/2, y:b.y0 - ROOM_DY + 10, t0:t, c: opts[i]}); roomBump = t; }
   
@@ -3310,7 +3438,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     a.tasks.forEach((k, i) => rise(.06 + i*.03, () => { const [x0, y] = TILE(i, n), done = built()[k.id], can = !done && S.stars >= k.cost, wk = t - (tileWob[k.id]||-9), wb = wk < .28 && !lm ? Math.round(Math.sin(wk*45)*2*(1 - wk/.28)) : 0, x = x0 + wb, pr = !done && pressedIn(x0, y, 70, 48) ? 1 : 0;
       if (!done) BTN.push([x0, y, 70, 48]);
       abCard(x, y + pr, 70, 48 - pr, done ? AB.pap2 : AB.pap0, {lip: 3 - pr*2});
-      const th = thumbOf(k.id); drawThumb(th, x + 35, y + 19 + pr, 64, 32, k.id === 'bsink' ? 'low' : th.h > 36 && k.id !== 'swing', k.id === 'curtains');
+      const th = thumbOf(k.id); drawThumb(th, x + 35, y + 19 + pr, 64, 32, k.id === 'bsink' ? 'low' : th.h > 36 && k.id !== 'swing', k.id === 'curtains' || k.id === 'blind');
       if (done){ const c = abRound(x + 62, y + 6, 7, 'go'); iconAt('check', c.cx - 6, c.cy - 6, null, {noOl:1}); }
       else { const bob = can && !lm ? Math.round(Math.abs(Math.sin(t*4 + i))*-2) : 0; costTag(x + 35, y + 34 + pr + bob, k.cost, can, wk < .2); } })); }
   function drawTasks(){ drawHome(true); dimIn(); inPane('tasks', tasksBody); }
@@ -3321,7 +3449,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     AREAS.forEach((a, i) => rise(.06 + i*.03, () => { const [x0, y] = TILE(i, n), open = i <= S.area, wk = t - (tileWob[a.id]||-9), x = x0 + (wk < .28 && !lm ? Math.round(Math.sin(wk*45)*2*(1 - wk/.28)) : 0), pr = pressedIn(x0, y, 70, 48) ? 1 : 0, here = i === S.at; BTN.push([x0, y, 70, 48]);
       if (here) ob(x - 2, y - 2, 74, 52, () => rr(x - 2, y - 2, 74, 52, 7, AB.go[1]), 'here');
       abCard(x, y + pr, 70, 48 - pr, open ? AB.pap0 : AB.pap2, {lip: 3 - pr*2}); const th = thumbOf(a.sign);
-      if (open){ drawThumb(th, x + 22, y + 18 + pr, 38, 30, th.h > 36); const all = roomMoments(a), got = all.filter(k => S.mo[k]).length, full = got >= all.length;
+      if (open){ rr(x + 3, y + 3 + pr, 40, 31, 4, DECO.walls.bg[(S.deco[a.id] || a.def).walls || 0]); drawThumb(th, x + 23, y + 18 + pr, 36, 28, th.h > 36); const all = roomMoments(a), got = all.filter(k => S.mo[k]).length, full = got >= all.length;
         iconAt('heart', x + 49, y + 4 + pr); inkT(String(got), x + 55, y + 18 + pr, full ? AB.go[2] : AB.ink3, 'c', got < 10); if (S.opened[a.id]){ const c = abRound(x + 63, y + 3, 6, 'go'); iconAt('check', c.cx - 6, c.cy - 6, null, {noOl:1}); } }
       else { g.globalAlpha = .28; drawThumb(shadeOf(a.sign), x + 35, y + 18 + pr, 60, 30, th.h > 36); g.globalAlpha = 1; iconAt('lock', x + 29, y + 12 + pr); }
       if (open && !S.opened[a.id]) abBar(x + 6, y + 36 + pr, 58, 6, doneIn(a)/a.tasks.length, 0); else inkT(open ? a.name.replace('THE ', '').replace(' ROOM', i ? ' ROOM' : '') : '?', x + 36, y + 36 + pr, open ? AB.ink3 : AB.ink4, 'c'); })); }
@@ -3453,7 +3581,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (mode === 'home' && tab === 'home' && !press.btn && !starFly && !held && !(settle && settle.drop) && inScene(x, y)){ settle = null;
       const bg = bubbleGeo(), onPin = decoOn && !bg && pinLayout().some(p => Math.hypot(x - p.x, y - p.y) < 11);
       
-      if (!onPin && !onBrush(x, y) && !(bg && inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8))){ const cat = overMiso(x, y), seat = M.idle() ? moverOf(M.on || M.inn) : null, hit = cat ? null : pickAt(x, y), id = cat ? (movables().includes(seat) ? seat : null) : hit, soft = cat || !decoOn;
+      if (!onPin && !onBrush(x, y) && !(bg && inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8))){ const cat = overMiso(x, y), seat = M.idle() ? M.on || M.inn : null, hit = cat ? null : pickAt(x, y), id = cat ? (movables().includes(seat) ? seat : null) : hit, soft = cat || !decoOn;
         if (hit && !decoOn){ touched[hit] = now(); amp[hit] = 1; }
         if (id && !MOVE[id].fixed){ const [du, dv] = placeOf(id); held = {id, soft, pid:e.pointerId, x0:x, y0:y, du0:du, dv0:dv, du, dv, to:[du, dv], moved:false, t0:now(), tickT:0}; try { el.setPointerCapture(e.pointerId); } catch(err){} if (!soft){ toneIn(440, 0, .05, .035, 'triangle'); toneIn(659, .04, .05, .025, 'triangle'); buzz(8); } } } }
     if (mode !== 'level') return;
@@ -3477,13 +3605,13 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (du !== held.du || dv !== held.dv){ held.du = du; held.dv = dv; held.to = landing(held.id, du, dv); const tt = now(); if (tt - held.tickT > .06){ held.tickT = tt; toneIn(held.to ? 880 : 247, 0, .02, .012, 'triangle'); } } });
   function dropHeld(){ const h = held; held = null; setCursor(''); if (!h) return; const t = now(), at0 = [h.du0, h.dv0], from = [h.du, h.dv];
     if (!h.moved){ settle = {id:h.id, hop:1, pos:at0, lift:5, t0:t};   
-      const tid = DECO[h.id] ? h.id : h.id === 'crates' && pickTarget(h.x0, h.y0) === 'photo' ? 'photo' : null, again = !decoOn && tid && bubble && bubble.id === tid;
+      const tid = DECO[h.id] ? h.id : null, again = !decoOn && tid && bubble && bubble.id === tid;
       bubble = tid && !again ? {id:tid, t0:t, a0:h.t0} : null; poke = tid ? null : {id:h.id, t0:h.t0, d:1.7}; if (bubble) RC.sfx.tick(); else toneIn(392, 0, .05, .03, 'triangle'); return; }
     const to = h.to && !h.cancel ? h.to : at0; settle = {id:h.id, from, to, pos:from, lift:5, t0:t};
     if (to !== at0 && (to[0] !== at0[0] || to[1] !== at0[1])){ const pl = S.place[area().id] || (S.place[area().id] = {}); pl[h.id] = to; S.seen.drag = 1; save(); freeToys(1);
       toneIn(110, .02, .1, .09, 'sine'); toneIn(165, .03, .06, .04, 'triangle'); buzz(15);
       const f = MOVE[h.id].fp, [cx, cy] = SD((f[0]+f[2])/2 + to[0], (f[1]+f[3])/2 + to[1], 0); bursts.push({x:cx, y:cy, t0:t, c:AB.pap3});
-      if (moverOf(M.on || M.inn) === h.id) react('heart'); }
+      if ((M.on || M.inn) === h.id) react('heart'); }
     else if (!h.to){ toneIn(147, 0, .12, .06, 'sine'); buzz(20); } }
   el.addEventListener('pointerup', e => { if (held && e.pointerId !== held.pid) return; RC.audio.ensure();   
     const [x,y] = at(e), t = now(), pr = press; press = null; if (held){ if (held.soft && !held.moved) held = null; else { dropHeld(); return; } } if (!pr) return; idleT = t;
@@ -3528,7 +3656,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (onBrush(x, y)){ const id = pin.id; pin = null; RC.sfx.tick(); if (id === 'miso') mode = 'miso'; else bubble = {id, t0:t}; return; }
     if (!inScene(x, y)) return;
     
-    const thing = overMiso(x, y) ? 'miso' : pickAt(x, y), wall = !thing || thing === 'crates' ? pickTarget(x, y) : null, id = wall === 'photo' || !thing ? wall : thing;
+    const thing = overMiso(x, y) ? 'miso' : pickAt(x, y), id = thing || pickTarget(x, y);
     if (id && (ACTS[id] || optsOf(id))){ tapThing(id); return; } if (inWindow(x, y)){ tapThing('window'); return; } if (open) return;
     if (ghost){ const m = maskOf(ghost.id), gx = Math.round(x) - ghost.x, gy = Math.round(y) - ROOM_DY - ghost.y; if (gx >= 0 && gy >= 0 && gx < W && gy < H && m[gy*W + gx]){ mode = 'tasks'; return; } }
     const sum = y - ROOM_DY - 100, dif = (x - 90)/2, u = (sum + dif)/2, v = (sum - dif)/2; if (u > -3 && v > -3 && u < 43 && v < 43){ S.seen.tap = 1; pin = null; const [fu, fv] = [clamp(u, 2, 38), clamp(v, 2, 38)], [px, py] = SD(fu, fv, 0); fx.push({kind:'ring', x:px, y:py, t0:t, life:.35, vx:0, vy:0, s:0}); tap(0, 700, .04, .06); buzz(5); M.floor(fu, fv); } });
