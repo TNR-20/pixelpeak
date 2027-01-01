@@ -2648,7 +2648,9 @@ function abTell(cx, y, s){ const w = lineW(s) + 16, h = 19, x = Math.round(cx - 
 
 const HEART7 = ['.xx.xx.', 'xXXxxxx', 'xXxxxxx', '.xxxxx.', '..xxx..', '...x...'];
 const HEART15 = ['..xxxx...xxxx..', '.xXXXxx.xxxxxx.', 'xXXXxxxxxxxxxxx', 'xXXxxxxxxxxxxxs', 'xXxxxxxxxxxxxxs', 'xxxxxxxxxxxxxss', '.xxxxxxxxxxxss.', '..xxxxxxxxxss..', '...xxxxxxxss...', '....xxxxxss....', '.....xxxss.....', '......xss......', '.......s.......'];
+const HEART9 = ['.xxx.xxx.', 'xXXxxxxxx', 'xXxxxxxxx', 'xxxxxxxxs', '.xxxxxxs.', '..xxxxs..', '...xxs...', '....s....'];
 const BIG_IC = {
+  spot: (x, y) => ob(x, y, 9, 8, () => spr(HEART9, {x:AB.alert[1], X:'#ffffff', s:AB.alert[2]}, x, y), 'hspot', 'HSPOT'),
   heart: (x, y) => ob(x, y, 15, 13, () => spr(HEART15, {x:AB.alert[1], X:AB.alert[0], s:AB.alert[2]}, x, y), 'bigh', 'BIGH'),
   gift: (x, y) => ob(x, y, 19, 19, () => { const r = AB.alert, y1 = AB.gold; rr(x + 1, y + 8, 17, 11, 2, y1[2]); rr(x + 1, y + 8, 17, 9, 2, y1[1]); rr(x, y + 5, 19, 5, 1, y1[1]); R(x + 1, y + 5, 17, 1, y1[0]); R(x, y + 9, 19, 1, y1[2]); R(x + 8, y + 5, 4, 14, r[1]); R(x + 8, y + 5, 1, 13, r[0]); ell(x + 5, y + 3, 4, 2, r[1]); ell(x + 14, y + 3, 4, 2, r[1]); P(x + 4, y + 2, r[0]); P(x + 13, y + 2, r[0]); R(x + 8, y + 2, 4, 4, r[2]); }, 'bigg', 'BIGG'),
   brush: (x, y) => ob(x, y, 19, 19, () => { for (let i=0;i<9;i++){ R(x + 9 + i, y + 8 - i, 3, 2, i > 7 ? AB.wd2 : AB.wd1); P(x + 9 + i, y + 8 - i, AB.wd0); } for (let i=0;i<4;i++) R(x + 6 + i, y + 11 - i, 4, 3, i > 1 ? '#e6e2ea' : '#a49aa8'); ell(x + 5, y + 14, 4, 4, AB.alert[1]); ell(x + 2, y + 17, 2, 1, AB.alert[1]); P(x + 4, y + 12, AB.alert[0]); P(x + 3, y + 13, AB.alert[0]); R(x + 4, y + 17, 4, 1, AB.alert[2]); }, 'bigb', 'BIGB'),
@@ -2719,16 +2721,57 @@ function miniBoard(x, y, w, h){ ob(x, y, w, h, () => { rr(x, y, w, h, 4, AB.wd3)
 
 
 
+const petals = (x, y, r, c, m) => { for (const [a, b] of [[-r,0],[r,0],[0,-r],[0,r]]) disc(x + a, y + b, Math.max(1, r - 1), c); P(x, y, m); };
+const WALLART = {
+  pennant:{w:34, h:15, lvl:1, fn(){ for (let x=0;x<34;x++) P(x, 1 + Math.round(Math.sin(x/33*Math.PI)*3), '#a8714b'); ['#e2604b','#f4c650','#72b9aa','#8fb1d6','#f2a7b0'].forEach((c, i) => { const x = 2 + i*6.4, y = 2 + Math.round(Math.sin((x + 2)/33*Math.PI)*3); poly([[x, y],[x + 5.6, y],[x + 2.8, y + 9]], c); R(Math.round(x), y, 5, 1, lite(c, .35)); }); }},
+  mirror:{w:20, h:26, lvl:2, fn(){ ell(10, 13, 9, 12, '#d9a441'); ell(10, 13, 8, 11, '#f4c650'); ell(10, 13, 6, 9, (x, y) => x + y < 17 ? '#e9f6fb' : x - y > -4 ? '#a9d3e6' : '#c8e6f2'); for (let i=0;i<7;i++) P(7 + i, 12 - i, '#ffffff'); for (let i=0;i<4;i++) P(7 + i, 15 - i, '#ffffff'); disc(10, 1, 1, '#fff1a6'); }},
+  plates:{w:26, h:22, lvl:4, fn(){ for (const [x, y, r, c] of [[7,7,6,'#8fb1d6'],[19,6,5,'#e2604b'],[15,16,5,'#72b9aa']]){ disc(x, y, r, '#fffaf3'); ring(x, y, r - 1, c); disc(x, y, 1, c); } }},
+  ivy:{w:18, h:28, lvl:6, fn(){ line(9, 0, 4, 7, '#a8714b'); line(9, 0, 14, 7, '#a8714b'); rr(3, 7, 12, 7, 2, '#d67d56'); R(3, 7, 12, 2, '#e79a74'); const L = (x, y, c) => { ell(x, y, 2, 1, c); P(x, y - 1, lite(c, .3)); }; [[4,13],[3,16],[5,19],[3,22],[9,14],[10,17],[8,20],[10,23],[9,26],[14,13],[15,16],[13,19]].forEach(([x, y], i) => L(x, y, ['#5a8a4c','#74a65c','#97c76f'][i%3])); for (const x of [6,9,12]) L(x, 6, '#74a65c'); }},
+  fish:{w:28, h:18, lvl:9, fn(){ rr(0, 0, 28, 18, 6, '#94603f'); rr(1, 1, 26, 15, 5, '#b98a62'); ell(12, 8, 7, 4, '#5aa7c8'); R(6, 10, 12, 1, '#dff0f5'); ell(12, 10, 5, 2, '#cfe8ef'); poly([[18, 8],[24, 3.5],[24, 12.5]], '#4690b2'); poly([[10, 4],[15, 4],[13, 1.6]], '#4690b2'); P(8, 7, '#3b2a4a'); P(8, 6, '#ffffff'); for (const x of [12,15]) line(x, 6, x, 9, '#4690b2'); }},
+  anchor:{w:20, h:24, lvl:12, fn(){ const c = '#4a628c', l = '#7b93bd'; ring(10, 3, 2, c); R(9, 5, 3, 15, c); R(9, 5, 1, 15, l); R(5, 8, 11, 2, c); R(5, 8, 11, 1, l); for (let a=0;a<=20;a++){ const q = Math.PI*(a/20), x = Math.round(10 - Math.cos(q)*8), y = Math.round(14 + Math.sin(q)*7); R(x, y, 2, 2, c); } poly([[0, 15],[5, 15],[1.5, 11]], c); poly([[16, 15],[21, 15],[19, 11]], c); for (let i=0;i<9;i++) P(7 + i%2 + Math.round(Math.sin(i)*2) + (i > 4 ? 4 : 0), 6 + i*2 > 20 ? 20 : 6 + i*2, '#f0dcb0'); }},
+  wreath:{w:24, h:25, lvl:16, fn(){ for (let i=0;i<34;i++){ const a = i/34*Math.PI*2, r = 8 + (i%3) - 1; disc(Math.round(12 + Math.cos(a)*r), Math.round(11 + Math.sin(a)*r), 2, ['#5a8a4c','#74a65c','#97c76f'][i%3]); } for (const [a, c] of [[.6,'#f2a7b0'],[2.1,'#fffaf3'],[3.5,'#f4c650'],[4.7,'#f2a7b0'],[5.7,'#fffaf3']]) petals(Math.round(12 + Math.cos(a)*8), Math.round(11 + Math.sin(a)*8), 2, c, '#d9a441'); poly([[11, 20],[5, 17],[5, 23]], '#e2604b'); poly([[13, 20],[19, 17],[19, 23]], '#e2604b'); disc(12, 20, 1, '#a2303f'); }},
+  lantern:{w:14, h:24, lvl:20, lit:'#ffe08a', fn(on){ line(7, 0, 7, 3, '#5a4a52'); ring(7, 4, 2, '#5a4a52'); poly([[2, 9],[12, 9],[8.5, 5],[5.5, 5]], '#5a4a52'); rr(2, 9, 11, 12, 1, '#5a4a52'); R(4, 10, 7, 10, on ? '#fff3c4' : '#8fa9b4'); if (on){ ell(7, 16, 2, 3, '#f6a93b'); ell(7, 17, 1, 2, '#fff1a6'); } else R(6, 16, 3, 4, '#f7e9cd'); R(7, 10, 1, 3, '#5a4a52'); R(1, 21, 13, 2, '#7a6670'); }},
+  map:{w:32, h:23, lvl:25, fn(){ rr(1, 1, 30, 21, 2, '#e8cf9a'); R(2, 1, 28, 1, '#f7e6bd'); for (let y=3;y<20;y++) for (let x=3;x<29;x++){ const a = Math.hypot((x - 10)/7, (y - 9)/5), b = Math.hypot((x - 23)/5, (y - 14)/4.4); P(x, y, a < 1 || b < 1 ? (a < .72 || b < .66 ? '#9cc07a' : '#c9d79a') : (x + y*3)%11 === 0 ? '#9cc9d6' : '#b4dbe4'); } for (const [x, y] of [[8,8],[11,10],[14,12],[17,13],[20,13]]) R(x, y, 2, 1, '#c8604a'); for (let i=-2;i<=2;i++){ P(23 + i, 14 + i, '#a2303f'); P(23 + i, 14 - i, '#a2303f'); } for (const x of [0, 30]){ R(x, 0, 2, 23, '#a8714b'); } }},
+  ducks:{w:30, h:17, lvl:30, fn(){ R(0, 13, 30, 3, '#c48a5a'); R(0, 13, 30, 1, '#e3b184'); R(3, 16, 2, 1, '#94603f'); R(25, 16, 2, 1, '#94603f'); for (const [x, s] of [[4, 0],[14, 1],[23, 0]]){ const y = 12 - s; ell(x, y - 2 + s, 3 + s, 2, '#ffcf3d'); disc(x - 2, y - 6, 2, '#ffcf3d'); P(x - 3, y - 7, '#fff1a6'); R(x - 5, y - 6, 2, 1, '#f0822c'); P(x - 2, y - 7, '#3b2a4a'); P(x + 3 + s, y - 4 + s, '#ffcf3d'); } }},
+  butterfly:{w:24, h:24, lvl:36, fn(){ rr(0, 0, 24, 24, 2, '#7c4c33'); rr(1, 1, 22, 21, 2, '#b0744a'); R(3, 3, 18, 17, '#fbf3e0'); for (const s of [-1, 1]){ ell(12 + s*4, 9, 3, 3, '#8f6fd0'); ell(12 + s*3, 15, 2, 2, '#c9a6f6'); P(12 + s*5, 8, '#fff1a6'); P(12 + s*3, 15, '#5b31a3'); line(12, 6, 12 + s*2, 4, '#3b2a4a'); } R(12, 6, 1, 12, '#3b2a4a'); }},
+  ukulele:{w:14, h:33, lvl:42, fn(){ R(6, 4, 3, 14, '#7c4c33'); R(6, 4, 1, 14, '#a8714b'); rr(5, 0, 5, 5, 1, '#94603f'); for (const y of [1, 3]){ P(4, y, '#e6e2ea'); P(10, y, '#e6e2ea'); } disc(7, 19, 4, '#e0985a'); disc(7, 26, 6, '#e0985a'); disc(5, 24, 3, '#f0b47c'); disc(7, 22, 2, '#4a2f2a'); R(4, 28, 7, 2, '#7c4c33'); for (const x of [6, 8]) line(x, 4, x, 28, '#fff3dc'); }},
+  moon:{w:20, h:22, lvl:50, lit:'#fff0b0', fn(on){ const c = on ? '#ffe9a0' : '#d8cba6', d = on ? '#f6cf5e' : '#b8aa86'; disc(10, 12, 8, c); for (let y=0;y<22;y++) for (let x=0;x<20;x++) if (Math.hypot(x - 14, y - 9.5) < 7) g.clearRect(x, y, 1, 1); P(6, 11, d); P(5, 15, d); R(8, 17, 2, 1, d); line(16, 0, 16, 7, '#8a7a9a'); petals(16, 10, 2, c, '#ffffff'); }},
+  cuckoo:{w:20, h:31, lvl:60, fn(){ poly([[10, 0],[20, 9],[0, 9]], '#94603f'); poly([[10, 2],[17, 8.6],[3, 8.6]], '#c8604a'); R(3, 9, 14, 13, '#b98a62'); R(3, 9, 1, 13, '#d9b48c'); disc(10, 15, 4, '#fffaf3'); ring(10, 15, 4, '#7c4c33'); line(10, 15, 10, 12, '#3b2a4a'); line(10, 15, 12, 16, '#3b2a4a'); R(8, 5, 4, 3, '#4a2f2a'); disc(10, 6, 1, '#f4c650'); R(2, 22, 16, 1, '#7c4c33'); for (const [x, y] of [[6, 29],[14, 26]]){ line(x, 23, x, y - 2, '#a49aa8'); ell(x, y, 1, 2, '#5a8a4c'); } }},
+  kite:{w:22, h:33, lvl:72, fn(){ const q = [[11, 0],[21, 9],[11, 22],[1, 9]]; poly(q, (x, y) => x < 11 ? (y < 9 ? '#e2604b' : '#f4c650') : y < 9 ? '#f4c650' : '#72b9aa'); line(11, 0, 11, 21, '#fffaf3'); line(1, 9, 20, 9, '#fffaf3'); for (let i=0;i<10;i++) P(11 + Math.round(Math.sin(i*.9)*3), 22 + i, '#8a7a9a'); for (const [x, y, c] of [[8, 26, '#e2604b'],[12, 30, '#8fb1d6']]){ R(x, y, 2, 2, c); R(x + 3, y, 2, 2, c); } }},
+  neon:{w:26, h:23, lvl:85, lit:'#ff9fd0', fn(on){ const c = on ? '#ff7fc0' : '#8f6f88', l = on ? '#ffd6ec' : '#a98ba2', y1 = on ? '#8fe8ff' : '#7f93a0'; for (const o of [0, 1]){ const k = o ? l : c; line(4 + o, 9, 4 + o, 2 + o, k); line(4 + o, 2 + o, 9, 6 + o, k); line(9, 6 + o, 16, 6 + o, k); line(16, 6 + o, 21 - o, 2 + o, k); line(21 - o, 2 + o, 21 - o, 9, k); } for (let a=0;a<=30;a++){ const q = a/30*Math.PI, x = Math.round(12.5 + Math.cos(q)*8.6), y = Math.round(11 + Math.sin(q)*9); R(x, y, 2, 1, a%2 ? c : l); } disc(9, 12, 1, y1); disc(16, 12, 1, y1); R(12, 15, 2, 1, c); for (const s of [-1, 1]){ line(12.5 + s*7, 15, 12.5 + s*12, 14, y1); line(12.5 + s*7, 17, 12.5 + s*12, 18, y1); } }},
+};
+const WALLNAMES = Object.keys(WALLART), artLvl = k => WALLART[k.slice(2)].lvl;
+
+const FRONTC = {};
+function frontOf(k, on){ const key = k + (on ? '+' : ''); if (FRONTC[key]) return FRONTC[key]; const n = k.slice(2); let w, h, draw;
+  if (k[0] === 'p'){ const G = PIC[n](), pw = G[0].length, ph = G.length; w = pw + 8; h = ph + 8; draw = () => { rr(0, 0, w, h, 2, AB.wd3); rr(0, 0, w, h - 1, 2, AB.wd1); R(1, 0, w - 2, 1, AB.wd0); R(3, 3, w - 6, h - 6, AB.ink1); for (let j=0;j<ph;j++) for (let i=0;i<pw;i++) if (G[j][i]) P(4 + i, 4 + j, COL[G[j][i]]); }; }
+  else { const a = WALLART[n]; w = a.w; h = a.h; draw = () => a.fn(on); }
+  const cv = off(w, h); withG(cv.getContext('2d'), draw); return FRONTC[key] = {cv, w, h}; }
+
+const HUNGC = {};
+function hungOn(k, x, on){ const L = x < 90, key = k + (on ? '+' : '') + (L ? 'L' : 'R') + (x & 1); let e = HUNGC[key]; if (e) return e; const f = frontOf(k, on), src = f.cv.getContext('2d').getImageData(0, 0, f.w, f.h).data, dy = Array.from({length:f.w}, (_, i) => TOPD(x + i) - TOPD(x)), up = Math.min(...dy), W2 = f.w + 2, H2 = f.h + Math.max(...dy) - up + 2, cv = off(W2, H2), c = cv.getContext('2d'), im = c.createImageData(W2, H2), d = im.data, lit = on && k[0] === 'w' && WALLART[k.slice(2)].lit, q = L || lit ? 1 : .93;
+  for (let i=0;i<f.w;i++) for (let j=0;j<f.h;j++){ const s = (j*f.w + i)*4; if (!src[s+3]) continue; const t = ((j + dy[i] - up + 1)*W2 + i + 1)*4; d[t] = src[s]*q; d[t+1] = src[s+1]*q; d[t+2] = src[s+2]*q; d[t+3] = 255; }
+  const o = new Uint8ClampedArray(d); for (let y=0;y<H2;y++) for (let i=0;i<W2;i++){ const t = (y*W2 + i)*4; if (d[t+3]) continue; for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]){ const X = i + a, Y = y + b; if (X < 0 || Y < 0 || X >= W2 || Y >= H2) continue; const r = (Y*W2 + X)*4; if (d[r+3]){ const oc = outOf(d[r], d[r+1], d[r+2]); o[t] = oc[0]; o[t+1] = oc[1]; o[t+2] = oc[2]; o[t+3] = 255; break; } } }
+  im.data.set(o); c.putImageData(im, 0, 0); return HUNGC[key] = {cv, w:f.w, h:f.h, up, W2, H2}; }
+
+function drawOnWall(k, x, z, on, dy){ const e = hungOn(k, x, on); g.drawImage(e.cv, x - 1, TOPD(x) - z - e.h + e.up - 1 + (dy || 0)); }
+
+function glowOnWall(k, x, z, on){ const lit = on && k[0] === 'w' && WALLART[k.slice(2)].lit; if (!lit) return; const e = hungOn(k, x, on); glow(x + (e.w >> 1), TOPD(x) - z - e.h + e.up - 1 + (e.H2 >> 1), Math.max(e.w, e.h) + 4, lit, 7); }
+
+
+
+
+
 const TXT = {
   tabs:{album:'PICTURES', road:'LEVELS', home:'HOME', house:'ROOMS', miso:'DRESS UP'},
-  gift:'GIFT', paint:'PAINT',  build:'BUILD', level:'LEVEL', done:'DONE', play:'PLAY', retry:'RETRY', help:'HELP', home:'HOME',
+  gift:'GIFT', paint:'PAINT', hang:'HANG', open:'OPEN!',  build:'BUILD', level:'LEVEL', done:'DONE', play:'PLAY', retry:'RETRY', help:'HELP', home:'HOME',
   settings:'SETTINGS', paused:'PAUSED', howTo:'HOW TO PLAY', startOver:'START OVER', eraseAll:'ERASE ALL?',
   win:'YOU WIN!', collect:'COLLECT', full:'BASKET FULL!', close:'SO CLOSE!', oops:'OOPS!', left:'LEFT', spot:'+1 SPOT', gotIt:'GOT IT!',
   roomDone:'ALL DONE!', newRoom:'NEW ROOM', newOutfit:'NEW OUTFIT!', newFur:'NEW FUR!', chest:'EXTRA BASKET SPOTS', isNew:'NEW',
   set:{sound:'SOUND', music:'MUSIC', motion:'MOTION', signs:'SYMBOLS'},
   
   say:{ needStars: n => 'WIN ' + n + ' MORE ★', needHearts: n => 'FIND ' + n + ' MORE ♥', roomBefore: name => 'FINISH ' + name + ' FIRST', levelFirst: n => 'WIN LEVEL ' + n + ' FIRST',
-    spot:'1 MORE SPOT IN THE BASKET', paint:'TAP A BRUSH', hearts:'TAP NEW THINGS FOR ♥', erase:'TAP AGAIN TO ERASE ALL', calm:'CALM, WITH LESS MOVING', signsOn:'A SYMBOL ON EVERY COLOR', signsOff:'COLORS WITHOUT SYMBOLS' },
+    spot:'1 MORE SPOT IN THE BASKET', paint:'TAP A BRUSH', hearts:'TAP THINGS WITH ♥', heartsNone:'BUILD MORE TO FIND ♥', forHearts: n => 'FOR ' + n + ' ♥', hangTip:'TAP A WALL TO HANG THINGS', hangDrag:'DRAG IT ANYWHERE', hangFull:'TAKE SOMETHING DOWN FIRST', erase:'TAP AGAIN TO ERASE ALL', calm:'CALM, WITH LESS MOVING', signsOn:'A SYMBOL ON EVERY COLOR', signsOff:'COLORS WITHOUT SYMBOLS' },
 };
 
 const RULES = {
@@ -2803,7 +2846,7 @@ function startGame(el){
   
   let clock = performance.now()/1000; const FULL = 'full' in el.dataset;   
   const KEY = 'radiocat-yarnpop-v5', now = () => clock, today = () => new Date().toDateString();
-  const fresh = () => ({lvl:0, stars:0, area:0, built:{}, deco:{}, cats:{}, seen:{}, album:{}, opened:{}, place:{}, gift:'', boosts:0, win:0, acc:null, at:0, mo:{}, on:{}, bond:0, coat:'ginger', prefs:{sound:1, music:1, motion:1, signs:1, pace:1}});
+  const fresh = () => ({lvl:0, stars:0, area:0, built:{}, deco:{}, cats:{}, seen:{}, album:{}, opened:{}, place:{}, hang:{}, gift:'', boosts:0, win:0, acc:null, at:0, mo:{}, on:{}, bond:0, coat:'ginger', prefs:{sound:1, music:1, motion:1, signs:1, pace:1}});
   let S = fresh(); try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s.lvl === 'number') { S = Object.assign(fresh(), s, {prefs:Object.assign(fresh().prefs, s.prefs||{})});
       if (s.at == null) S.at = S.area; if (S.area < AREAS.length-1 && S.opened[AREAS[S.area].id]) S.at = ++S.area;   
       toCabin(S); } } catch(e){}
@@ -3069,7 +3112,7 @@ function startGame(el){
   const riseOff = d => { if (less()) return 0; const k = clamp((now() - modeT - (d||0))/.34, 0, 1); return Math.round((1 - easeOutBack(k))*16); };
   function rise(d, fn){ g.save(); g.translate(0, riseOff(d)); fn(); g.restore(); }
   
-  const PANE_Y = {pre:119, tasks:131, bond:156, settings:135, chest:156, paused:159, intro:153, help:153, picture:150, fail:160};   
+  const PANE_Y = {hang:131, pre:119, tasks:131, bond:156, settings:135, chest:156, paused:159, intro:153, help:153, picture:154, fail:160};   
   const paneAt = k => [PCX, Math.round((SAFE.t + VH - SAFE.b)/2 - (wide ? PANE_Y[k] : 160))];
   function inPane(k, fn){ g.save(); g.translate(...paneAt(k)); fn(); g.restore(); }
   
@@ -3081,7 +3124,7 @@ function startGame(el){
   function uiRound(cx, cy, r, role, o){ o = o || {}; if (!UNDER) BTN.push([cx - r - 3, cy - r - 3, r*2 + 7, r*2 + 7]); return abRound(cx, cy, r, role, {state: o.off ? 'disabled' : UNDER ? 'rest' : xState(cx, cy)}); }
   
   const fwip = up => { if (up){ toneIn(500, 0, .05, .025, 'triangle'); toneIn(760, .035, .06, .025, 'triangle'); } else { toneIn(640, 0, .05, .018, 'triangle'); toneIn(430, .03, .06, .018, 'triangle'); } };
-  const PANEL_MODES = {pre:1, tasks:1, bond:1, settings:1, chest:1, paused:1, intro:1, help:1, picture:1};
+  const PANEL_MODES = {hang:1, pre:1, tasks:1, bond:1, settings:1, chest:1, paused:1, intro:1, help:1, picture:1};
   
   const wordCol = b => b.off ? {fill:AB.ink4} : {fill:AB.pap0, ol:inkOf(b.base), drop:inkOf(b.base)};
   function wordBtn(r, role, mark, word, o){ const b = uiBtn(...r, role, o), mw = !mark ? 0 : (MARK[mark] ? MARK[mark][0] : 12) + 5, big = r[3] >= 30 && bigW(word) + mw <= r[2] - 10, ww = big ? bigW(word) : word.length*6 - 1, x0 = Math.round(b.cx - (mw + ww)/2);
@@ -3247,8 +3290,29 @@ function startGame(el){
   const wallBox = (id, q) => { const th = thumbOf(id), [ox, oy] = scrOf(q), x0 = th.x0 + ox, x1 = x0 + th.w, mid = Math.round((x0 + x1)/2), T = TOPD(mid); return {x0, x1, z0: T - (th.y0 + oy + th.h), z1: T - (th.y0 + oy), y0: th.y0 + oy}; };
   function wallInto(id, q){ const L = WALLM[id] === 'L', d = wallBox(id, [0, 0, 0]), lo = Math.min(d.x0, L ? ROOMB.x0 - 4 : 90), hi = Math.max(d.x1, L ? 91 : ROOMB.x1 + 4), low = Math.min(d.z0, 25); let k = L ? q[1] : q[0], z = q[2] || 0; const at = () => L ? [0, k, z] : [k, 0, z]; for (let i=0;i<160;i++){ const b = wallBox(id, at()); if (b.x0 < lo) k += L ? -1 : 1; else if (b.x1 > hi) k += L ? 1 : -1; else if (b.z0 < low) z++; else if (b.y0 < ROOMB.top && z > 0) z--; else break; } return at(); }
   function wallFits(id, q){ if (!q[0] && !q[1] && !q[2]) return true; const b = wallBox(id, q), a = area(), own = built(), w = a.win && WINS[a.shape]; if (WALLM[id] === 'L' && w){ const wx = own.curtains || own.blind ? [13, 71] : [w.x[0] - 4, w.x[1] + 4]; if (b.x1 > wx[0] && b.x0 < wx[1] && b.z0 < w.z[1] + 5) return false; }
+    if (underMenu(b) || hangs().some(q => clash(b, hangBox(q)))) return false;
     return !wallIds().some(o => { if (o === id || WALLM[o] !== WALLM[id]) return false; const c = wallBox(o, placeOf(o)); return b.x1 + 1 > c.x0 && b.x0 - 1 < c.x1 && b.z1 + 1 > c.z0 && b.z0 - 1 < c.z1; }); }
   function wallLanding(id, q){ if (wallFits(id, q)) return q; const L = WALLM[id] === 'L', k0 = L ? q[1] : q[0]; let best = null, bd = 1e9; for (let a=-16;a<=16;a++) for (let b=-26;b<=26;b++){ const d = a*a*4 + b*b; if (d >= bd) continue; const r = L ? [0, k0 + a, q[2] + b] : [k0 + a, 0, q[2] + b], i = wallInto(id, r); if (i[0] === r[0] && i[1] === r[1] && i[2] === r[2] && wallFits(id, r)){ bd = d; best = r; } } return best; }
+  
+  let nail = null, hangP = 0, hangTo = null; const hangs = () => S.hang[area().id] || (S.hang[area().id] = []), litOn = q => q.k[0] === 'w' && !!WALLART[q.k.slice(2)].lit && q.on !== 0;
+  function hangIn(k, x, z){ const f = frontOf(k), kind = area().kind, right = x + f.w/2 >= 90; x = Math.round(right ? clamp(x, 92, Math.max(92, ROOMB.x1 + 6 - f.w)) : clamp(x, Math.min(ROOMB.x0 - 6, 88 - f.w), 88 - f.w));
+    const far = Math.max(Math.abs(x - 90), Math.abs(x + f.w - 90)), low = kind === 'hedge' ? 3 : 25, roof = kind === 'hedge' ? 36 : kind === 'plank' ? Math.max(26, slopeH(far)) - 2 : 999, y = Math.min(TOPD(x), TOPD(x + f.w - 1)); return {x, z: Math.round(clamp(z, low, Math.max(low, Math.min(roof, y - ROOMB.top) - f.h)))}; }
+  const hangAt = q => hangIn(q.k, q.x, q.z), hangBox = q => { const a = hangAt(q), f = frontOf(q.k); return {x0:a.x, x1:a.x + f.w, z0:a.z, z1:a.z + f.h}; }, clash = (b, c) => b.x1 + 1 > c.x0 && b.x0 - 1 < c.x1 && b.z1 + 1 > c.z0 && b.z0 - 1 < c.z1;
+  const inWinBox = b => { const a = area(), own = built(), w = a.win && WINS[a.shape]; if (!w || b.x0 > 88) return false; const wx = own.curtains || own.blind ? [13, 71] : [w.x[0] - 4, w.x[1] + 4]; return b.x1 > wx[0] && b.x0 < wx[1] && b.z0 < w.z[1] + 5; };
+  
+  const underMenu = b => { const a = TOPD(b.x0), c = TOPD(b.x1 - 1), y0 = Math.min(a, c) - b.z1 + ROOM_DY, y1 = Math.max(a, c) - b.z0 + ROOM_DY; return [...[U.gift, U.brush].map(([x, y]) => [x - 18, y - 15, 36, 32]), ...(wide ? [U.bar, U.play, U.tasks, [U.gear[0] - 14, U.gear[1] - 14, 28, 28]] : [])].some(([x, y, w, h]) => b.x1 > x && b.x0 < x + w && y1 > y && y0 < y + h); };
+  function hangFits(k, x, z, skip){ const f = frontOf(k), b = {x0:x, x1:x + f.w, z0:z, z1:z + f.h}; if (inWinBox(b) || underMenu(b) || hangs().some((q, i) => i !== skip && clash(b, hangBox(q)))) return false; return !wallIds().some(o => WALLM[o] && clash(b, wallBox(o, placeOf(o)))); }
+  
+  function behind(k, x, z){ const f = frontOf(k), on = movables().map(id => [itemLayer(id).mask, scrOf(placeOf(id)).map(Math.round)]); let n = 0; for (let i=0;i<5;i++) for (let j=0;j<5;j++){ const X = Math.round(x + f.w*(i + .5)/5), Y = TOPD(X) - Math.round(z + f.h*(j + .5)/5); if (on.some(([m, [ox, oy]]) => { const a = X - ox, b = Y - oy; return a >= 0 && b >= 0 && a < W && b < H && m[b*W + a]; })) n++; } return n/25; }
+  function hangSpot(k, x, z, skip, R1, seen){ const a = hangIn(k, x, z), veil = (X, Z) => seen ? behind(k, X, Z)*40000 : 0; if (hangFits(k, a.x, a.z, skip) && !veil(a.x, a.z)) return a; const f = frontOf(k); let best = null, bd = R1 || 1e9; for (let X = ROOMB.x0 - 6; X <= ROOMB.x1 + 6 - f.w; X += 2) for (let Z = 3; Z < 190; Z += 3){ const q = hangIn(k, X, Z); if (q.x !== X || q.z !== Z) continue; let d = (q.x - a.x)**2 + (q.z - a.z)**2; if (d >= bd || !hangFits(k, q.x, q.z, skip)) continue; d += veil(q.x, q.z); if (d < bd){ bd = d; best = q; } } return best; }
+  const pickHang = (x, y) => { const ry = y - ROOM_DY, L = hangs(); for (let i=L.length-1;i>=0;i--){ const b = hangBox(L[i]), h = TOPD(Math.round(x)) - ry; if (x > b.x0 - 2 && x < b.x1 + 2 && h > b.z0 - 2 && h < b.z1 + 3) return i; } return -1; };
+  function hangUp(k){ const f = frontOf(k), to = hangTo || {x:128, z:34 + f.h/2}, q = hangSpot(k, to.x - f.w/2, to.z - f.h/2, -1, 0, true); hangTo = null; if (!q) return false; hangs().push({k, x:q.x, z:q.z}); save(); knock(.7); toneIn(523, .05, .09, .04, 'triangle'); toneIn(784, .12, .12, .035, 'triangle'); buzz(15); bursts.push({x:q.x + f.w/2, y:TOPD(q.x) - q.z - f.h/2, t0:now() + .12}); react('star'); return true; }
+  function takeDown(i){ const q = hangs()[i]; if (!q) return; const b = hangBox(q); hangs().splice(i, 1); save(); pin = null; RC.sfx.pop(); buzz(8); bursts.push({x:(b.x0 + b.x1)/2, y:TOPD(b.x0) - (b.z0 + b.z1)/2, t0:now(), c:AB.pap3}); }
+  
+  function tapHang(i){ const q = hangs()[i], b = hangBox(q), c = (b.x0 + b.x1)/2, L = c < 90, y = TOPD(Math.round(c)) - b.z1 + ROOM_DY; idleT = now(); S.seen.tap = 1; if (q.k[0] === 'w' && WALLART[q.k.slice(2)].lit){ q.on = litOn(q) ? 0 : 1; save(); SND.soft && SND.soft(); } toneIn(523, 0, .05, .035, 'triangle'); toneIn(784, .04, .07, .03, 'triangle'); buzz(8);
+    M.floor(L ? 5 : (c - 90)/2, L ? (90 - c)/2 : 5); pin = {id:'down', i, t0:now(), at:{id:'down', x:Math.round(clamp(b.x1 + 5, U.l + 9, U.r - 9)), y:Math.round(Math.max(y - 2, ROOMB.top + ROOM_DY + 6)), ax:c, ay:y, tail:false}}; }
+  function drawNail(t){ if (!nail || !nail.moved) return; const q = hangs()[nail.i]; if (!q) return; const on = litOn(q), f = frontOf(q.k), to = nail.to || nail.cur, col = nail.to ? AB.go[1] : AB.alert[1], a = TOPD(to.x) - to.z, b = TOPD(to.x + f.w - 1) - to.z, x0 = to.x - 2, x1 = to.x + f.w + 1; line(x0, a + 2, x1, b + 2, col); line(x0, a - f.h - 2, x1, b - f.h - 2, col); line(x0, a + 2, x0, a - f.h - 2, col); line(x1, b + 2, x1, b - f.h - 2, col); g.globalAlpha = .3; drawOnWall(q.k, to.x, to.z, false); g.globalAlpha = 1; drawOnWall(q.k, nail.cur.x, nail.cur.z, on, -3); }
+  function dropNail(){ const n = nail, q = hangs()[n.i]; nail = null; setCursor(''); if (!q) return; if (!n.to){ toneIn(147, 0, .12, .06, 'sine'); buzz(20); return; } q.x = n.to.x; q.z = n.to.z; S.seen.drag = 1; save(); knock(.6); toneIn(294, .03, .07, .035, 'triangle'); buzz(15); }
   const RIMW = {}; function wallRim(id, col){ const key = id + (deco()[id]||0) + col; if (RIMW[key]) return RIMW[key]; const m = maskOfThumb(thumbOf(id)), cv = off(W,H), c = cv.getContext('2d'), at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m[y*W + x]; c.fillStyle = col; for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (!at(x, y) && (at(x-1, y) || at(x+1, y) || at(x, y-1) || at(x, y+1))) c.fillRect(x, y, 1, 1); return RIMW[key] = cv; }
   function drawHung(t){ if (!hung || !hung.moved) return; const id = hung.id, c = thumbOf(id).c, to = hung.to, [ax, ay] = scrOf(to || hung.off), [ox, oy] = scrOf(hung.off); g.globalAlpha = .55; g.drawImage(wallRim(id, to ? AB.go[1] : AB.alert[1]), ax, ay); g.globalAlpha = .3; g.drawImage(c, ax, ay); g.globalAlpha = 1; g.drawImage(wallRim(id, AB.pap0), ox, oy - 3); g.drawImage(c, ox, oy - 3); drawLive(id, ox, oy - 3, t); }
   function dropHung(){ const h = hung; hung = null; setCursor(''); if (!h.to){ toneIn(147, 0, .12, .06, 'sine'); buzz(20); return; } putAt(h.id, h.to); S.seen.drag = 1; save(); toneIn(196, .02, .09, .07, 'sine'); toneIn(294, .03, .07, .035, 'triangle'); buzz(15); touched[h.id] = now(); amp[h.id] = 1; const b = targetBox(h.id); bursts.push({x:(b.x0 + b.x1)/2, y:(b.y0 + b.y1)/2 - ROOM_DY, t0:now(), c:AB.gold[0]}); }
@@ -3282,10 +3346,11 @@ function startGame(el){
   function misoAt(order){ const seat = M.seatNow || M.inn || M.on, mv = seat; if (mv && MOVE[mv] && !MOVE[mv].flat && order.includes(mv)) return order.indexOf(mv);
     const [u, v] = M.pos(), [x, y] = M.xy(); let ci = -1; order.forEach((id, i) => { if (MOVE[id].flat){ ci = i; return; } const f = MOVE[id].fp, [a, b] = placeOf(id), [ox, oy] = scrOf([a, b]), bb = itemLayer(id).bb; if (bb.x0 + ox > x + 17 || bb.x0 + bb.w + ox < x - 17 || bb.y0 + oy > y + 3 || bb.y0 + bb.h + oy < y - 38) return;
       const front = f[0]+a >= u-.3 || f[1]+b >= v-.3, back = u >= f[2]+a-.3 || v >= f[3]+b-.3; if (back === front ? (f[0]+f[1]+f[2]+f[3])/2 + a + b <= u + v : back) ci = i; }); return ci; }
-  function composeRoom(skip, grid){ const own = built(), dc = deco(), on = {}; wallIds().forEach(id => { on[id] = isOn(id); }); const wp = {}; wallIds().forEach(id => { wp[id] = hung && hung.moved && hung.id === id ? 0 : scrOf(offOf(id)); }); const bk = area().id + JSON.stringify([own, dc, on, wp]); if (roomBG.width !== VW || roomBG.height !== VH) for (const cv of [roomBG, roomFG, prevBG]){ cv.width = VW; cv.height = VH; }
+  function composeRoom(skip, grid){ const own = built(), dc = deco(), on = {}; wallIds().forEach(id => { on[id] = isOn(id); }); const wp = {}; wallIds().forEach(id => { wp[id] = WALLM[id] ? 0 : [0, 0]; }); const bk = area().id + JSON.stringify([own, dc, on, wp]); if (roomBG.width !== VW || roomBG.height !== VH) for (const cv of [roomBG, roomFG, prevBG]){ cv.width = VW; cv.height = VH; }
     if (bk !== baseKey){ baseKey = bk; withG(baseBG.getContext('2d'), () => { g.clearRect(0,0,W,H); roomBaseD(area(), own, dc, true, on, true, id => id in wp ? wp[id] : [0, 0]); }); }
     const order = orderNow = roomOrder(skip), ci = miso_i = misoAt(order);
-    withG(roomBG.getContext('2d'), () => { g.clearRect(0,0,VW,VH); g.save(); g.translate(HX, HY + ROOM_DY); g.drawImage(baseBG, 0, 0); let dots = grid; order.forEach((id, i) => { if (dots && !MOVE[id].flat){ floorDots(); dots = false; } if (i <= ci){ const [ox, oy] = scrOf(placeOf(id)); drawItem(id, Math.round(ox), Math.round(oy)); } }); if (dots) floorDots(); g.restore(); });
+    withG(roomBG.getContext('2d'), () => { g.clearRect(0,0,VW,VH); g.save(); g.translate(HX, HY + ROOM_DY); hangs().forEach((q, i) => { if (!(nail && nail.moved && nail.i === i)){ const a = hangAt(q); glowOnWall(q.k, a.x, a.z, litOn(q)); } }); g.drawImage(baseBG, 0, 0); for (const id of wallIds()) if (WALLM[id] && !(hung && hung.moved && hung.id === id)) g.drawImage(itemLayer(id).cv, ...scrOf(offOf(id)));
+      hangs().forEach((q, i) => { if (nail && nail.moved && nail.i === i) return; const a = hangAt(q); drawOnWall(q.k, a.x, a.z, litOn(q)); }); let dots = grid; order.forEach((id, i) => { if (dots && !MOVE[id].flat){ floorDots(); dots = false; } if (i <= ci){ const [ox, oy] = scrOf(placeOf(id)); drawItem(id, Math.round(ox), Math.round(oy)); } }); if (dots) floorDots(); g.restore(); });
     withG(roomFG.getContext('2d'), () => { g.clearRect(0,0,VW,VH); g.save(); g.translate(HX, HY + ROOM_DY); order.forEach((id, i) => { if (i > ci){ const [ox, oy] = scrOf(placeOf(id)); drawItem(id, Math.round(ox), Math.round(oy)); } }); g.restore(); }); }
   const lay = cv => g.drawImage(cv, -HX, -HY - ROOM_DY);   
   
@@ -3357,7 +3422,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   const counterXY = () => [U.pill[0] + 3, U.pill[1] + 8];
   const flyStar = (x, y, d) => flights.push({x0:x, y0:y, t0: now() + (d||0)});
   function drawFlights(){ const t = now(), lm = less();
-    hflights = hflights.filter(f => { const k = (t - f.t0)/(lm ? .15 : .8), [ax, ay] = [U.bar[0] + 9, U.bar[1] + 8]; if (k >= 1){ heartPop = t; RC.sfx.tick(); buzz(6); return false; } const e = k < .25 ? 0 : ((k - .25)/.75)**2, y0 = f.y0 - Math.round(easeOutBack(Math.min(1, k/.25))*9); iconAt('heart', Math.round(f.x0 + (ax - f.x0)*e) - 6, Math.round(y0 + (ay - y0)*e - (lm ? 0 : Math.sin(e*Math.PI)*14)) - 6); return true; });
+    hflights = hflights.filter(f => { const k = (t - f.t0)/(lm ? .15 : 1.05), [ax, ay] = [U.bar[0] + 9, U.bar[1] + 8]; if (k >= 1){ heartPop = t; RC.sfx.tick(); buzz(6); return false; } const e = k < .25 ? 0 : ((k - .25)/.75)**2, y0 = f.y0 - Math.round(easeOutBack(Math.min(1, k/.25))*9); BIG_IC.heart(Math.round(f.x0 + (ax - f.x0)*e) - 7, Math.round(y0 + (ay - y0)*e - (lm ? 0 : Math.sin(e*Math.PI)*14)) - 6); return true; });
     const [cx, cy] = counterXY(); flights = flights.filter(f => { const k = (t - f.t0)/(lm ? .15 : .65); if (k < 0) return true; if (k >= 1){ starPop = t; buzz(8); return false; }
       const at = q => [f.x0 + (cx - f.x0)*q*q, f.y0 + (cy - f.y0)*q*q - (lm ? 0 : Math.sin(q*Math.PI)*20)];
       if (!lm) for (let j=1;j<=3;j++){ const [tx,ty] = at(Math.max(0, k - j*.05)); P(Math.round(tx), Math.round(ty), j === 1 ? AB.gold[0] : AB.gold[1]); }
@@ -3369,8 +3434,8 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   const tagAt = (cx, y, word) => { const w = word.length*6 + 6; nameTag(clamp(cx, U.l + (w >> 1) + 3, U.r - (w >> 1) - 3), y, word); };
   
   const anyBuilt = () => AREAS.some(a => doneIn(a) > 0);
-  const HAS = {gift: () => S.lvl > 0 && giftReady(), paint: () => anyBuilt(), bar: () => hearts() > 0 && !!BOND[S.bond], build: () => (S.lvl > 0 || S.stars > 0 || anyBuilt()) && AREAS.some(a => doneIn(a) < a.tasks.length),
-    home: () => true, album: () => S.lvl > 0, road: () => S.lvl > 0, house: () => S.area > 0, miso: () => S.lvl > 1 || S.bond > 0};
+  const HAS = {gift: () => S.lvl > 0 && giftReady(), paint: () => anyBuilt(), bar: () => (S.lvl > 0 || hearts() > 0) && !!BOND[S.bond], build: () => (S.lvl > 0 || S.stars > 0 || anyBuilt()) && AREAS.some(a => doneIn(a) < a.tasks.length),
+    hang: () => S.lvl > 0, home: () => true, album: () => S.lvl > 0, road: () => S.lvl > 0, house: () => S.area > 0, miso: () => S.lvl > 1 || S.bond > 0};
   const usedBtn = id => { if (!S.seen['b_' + id]){ S.seen['b_' + id] = 1; save(); } };
   function topBar(){ const t = now(), air = flights.length, [ax, ay] = U.avatar;
     misoAvatar(ax, ay, 13, S.acc, coat(), S.coat);
@@ -3381,9 +3446,19 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (S.boosts > 0) abPill(...U.spare, 40, 'basket', S.boosts);   
     const gc = uiRound(...U.gear, 11, 'info'); iconAt('gear', gc.cx - 6, gc.cy - 6, AB.pap0); }
   
-  function heartBar(){ if (!HAS.bar()) return; const [x, y, w, h] = U.bar, n = hearts() - hflights.length, b1 = BOND[S.bond][0], b0 = S.bond ? BOND[S.bond-1][0] : 0, hp = now() - heartPop < .18 && !less() ? 1 : 0; if (!UNDER) BTN.push(U.bar);
-    obF(x, y, w, h, () => { rr(x, y, w, h, 4, AB.info[2]); rr(x, y, w, h - 2, 4, AB.info[1]); R(x + 3, y + 1, w - 6, 1, AB.info[0]); }, 'hbar' + w); abBar(x + 10, y + 4, w - 20, 9, clamp((n - b0)/(b1 - b0), 0, 1), 0, HEARTBAR);
-    abText(n + '/' + b1, x + (w >> 1) + 1, y + 5, {fill:AB.pap0, ol:AB.ink1, align:'c'}); BIG_IC.heart(x - 4, y - 1 - hp); BIG_IC.gift(x + w - 13, y - 3); }
+  let heartsHi = -9, readyN = -1; const giftDue = () => !!BOND[S.bond] && hearts() - hflights.length >= BOND[S.bond][0];
+  function heartBar(){ if (!HAS.bar()) return; const t = now(), [x, y, w, h] = U.bar, n = hearts() - hflights.length, [b1, kind, id] = BOND[S.bond], b0 = S.bond ? BOND[S.bond-1][0] : 0, k = t - heartPop, hp = k < .18 && !less() ? 1 : 0, due = giftDue(), lm = less(); if (!UNDER) BTN.push(U.bar);
+    obF(x, y, w, h, () => { rr(x, y, w, h, 4, AB.info[2]); rr(x, y, w, h - 2, 4, AB.info[1]); R(x + 3, y + 1, w - 6, 1, AB.info[0]); }, 'hbar' + w); abBar(x + 10, y + 4, w - 22, 9, clamp((n - b0)/(b1 - b0), 0, 1), 0, due || (k < .5 && Math.floor(k*12)%2 === 0) ? AB.gold : HEARTBAR);
+    abText(due ? TXT.open : n + '/' + b1, x + (w >> 1) - 2, y + 5, {fill:AB.pap0, ol:AB.ink1, align:'c'}); BIG_IC.heart(x - 4, y - 1 - hp); if (k < .9 && !UNDER) abText('+1', x + 14, y - 3 - Math.round(Math.min(1, k*2)*6), {fill:AB.pap0, ol:AB.alert[2], drop:AB.alert[2]});
+    
+    const cx = x + w - 6, cy = y + 7; if (due){ const wig = lm || UNDER ? 0 : [0,1,0,-1][Math.floor(t*10)%4]; if (!lm) ring(cx, cy, 12 + Math.floor(t*5)%4, AB.gold[1]); BIG_IC.gift(cx - 10 + wig, y - 4); abBadge(cx + 9, y - 4, '!'); if (!UNDER && readyN !== S.bond){ readyN = S.bond; RC.sfx.chime(); } if (!UNDER && !S.bond && t - heartPop > 1.2 && atHome()) handAt(cx - 2, y + 14); }
+    else { misoAvatar(cx, cy, 10, kind === 'acc' ? id : S.acc, kind === 'coat' ? COATS[id] : coat(), kind === 'coat' ? id : S.coat); ring(cx, cy, 11, AB.gold[1]); } }
+  
+  const hasHeart = id => (ACTS[id] || []).some((_, i) => !S.mo[id + i]), heartThings = () => { const a = area(), own = built(); return [...a.tasks.map(k => k.id).filter(id => own[id]).reverse(), ...a.base, ...(a.win ? ['window'] : []), 'miso'].filter(hasHeart); };
+  
+  const heartMax = () => now() - heartsHi < 4 ? 3 : hearts() < 5 && M.idle() && now() - idleT > 4 ? 1 : 0;
+  const heartSpots = () => { const max = heartMax(); if (!max || decoOn || bubble || held || nail || hung || starFly || !HAS.bar() || coach()) return []; const at = M.q.find(q => q.id); const out = []; for (const id of heartThings()){ if (at && at.id === id) continue; const b = targetBox(id); const q = {id, x:Math.round((b.x0 + b.x1)/2), y:Math.round(id === 'window' ? (b.y0 + b.y1)/2 : Math.max(b.y0 - 7, ROOMB.top + ROOM_DY + 6))}; if (out.every(o => Math.hypot(o.x - q.x, o.y - q.y) > 34)) out.push(q); if (out.length >= max) break; } return out; };   
+  function drawSpots(t){ const hi = t - heartsHi < 1.6; heartSpots().forEach((q, i) => { const k = less() ? 0 : Math.sin(t*(hi ? 9 : 2.6) + i*2)*(hi ? 3 : 1.5); if (hi && !less()) ring(q.x, q.y, 7 + Math.floor((t - heartsHi)*14)%7, '#ffffff'); BIG_IC.spot(q.x - 4, q.y - 4 + Math.round(k)); }); }
   
   let cameT = {}, cameOn = false;
   function sideBtn(id, [x, y], icon, word, role, o){ o = o || {}; if (!HAS[id]()){ delete cameT[id]; return; } const t = now(); if (cameT[id] == null) cameT[id] = cameOn ? t : -9; const k = (t - cameT[id])/.35, dy = k < 1 && !less() ? Math.round((1 - easeOutBack(clamp(k, 0, 1)))*12) : 0, r = [x - 16, y - 15, 32, 32]; if (!UNDER) BTN.push(r);
@@ -3420,7 +3495,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   function groundOf(k){ if (GROUND[k]) return GROUND[k]; const ks = Object.keys(GROUND); if (ks.length > 5) delete GROUND[ks[0]]; const [at, w, f] = k.split('|').map(Number); return GROUND[k] = fullRoom(AREAS[at], {walls:w, floor:f}, VW, VH, HX, HY + ROOM_DY); }
   function homeBody(){ const under = UNDER, t = now(), a = area(), own = built(), dc = deco(); stepDemo(t); if (mode === 'home' || under) livingRoom(t);
     const lk = a.id + JSON.stringify(own) + JSON.stringify(dc), ids = movables(), skip = held ? held.id : settle ? settle.id : demo && demo.id && !under ? demo.id : '', grid = decoOn || !!(held && held.moved);
-    const key = [lk, JSON.stringify(S.place[a.id] || {}), rolling ? rolling.pos.join() : '', skip, grid ? 1 : 0, hung && hung.moved ? hung.id : '', ids.concat(wallIds()).map(id => (isOn(id) ? 1 : 0) + ',' + (MOVE[id] ? wobOf(id) : 0)).join('|'), misoAt(roomOrder(skip))].join('#');
+    const key = [lk, JSON.stringify(S.place[a.id] || {}), rolling ? rolling.pos.join() : '', skip, grid ? 1 : 0, hung && hung.moved ? hung.id : '', JSON.stringify(hangs()), nail && nail.moved ? nail.i : '', ids.concat(wallIds()).map(id => (isOn(id) ? 1 : 0) + ',' + (MOVE[id] ? wobOf(id) : 0)).join('|'), misoAt(roomOrder(skip))].join('#');
     if (key !== roomKey){ if (lk !== lookKey){ const pc = prevBG.getContext('2d'); pc.clearRect(0,0,VW,VH); pc.drawImage(roomBG, 0, 0); pc.drawImage(roomFG, 0, 0); if (lookKey) fadeT = t; lookKey = lk; walls0 = walls1; walls1 = groundKey(); } roomKey = key; composeRoom(skip, grid); }
     const gk0 = (t - fadeT)/.45; if (gk0 >= 0 && gk0 < 1 && walls0 && walls0 !== walls1 && !less()){ g.drawImage(groundOf(walls0), -HX, -HY); g.globalAlpha = Math.sin(gk0*Math.PI/2); g.drawImage(groundOf(walls1), -HX, -HY); g.globalAlpha = 1; } else g.drawImage(groundOf(groundKey()), -HX, -HY);
     g.save(); const rb = t - roomBump; g.translate(0, ROOM_DY + (rb < .35 && !less() ? Math.round(Math.sin(rb/.35*Math.PI)*-3) : 0)); const fk = (t - fadeT)/.45;
@@ -3441,7 +3516,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
       if (happy) heartsAt(x, y-36, t, 2); if (pose === 'sleep' && idle) inkT('Z', x+10, y-26+Math.round(Math.sin(t*2)), a.sky === 'night' ? AB.pap2 : AB.ink4); };
     rimD(true); if (!riding) miso();
     if (fk >= 0 && fk < 1 && !less()){ g.globalAlpha = Math.sin(fk*Math.PI/2); lay(roomFG); g.globalAlpha = 1; } else lay(roomFG);
-    liveIn(miso_i + 1, orderNow.length - 1); rimD(false); if (!under){ drawFloat(t); drawHung(t); }
+    liveIn(miso_i + 1, orderNow.length - 1); rimD(false); if (!under){ drawFloat(t); drawHung(t); drawNail(t); }
     if (riding) miso();
     fx = fx.filter(q => drawFx(q, t)); if (!under){ drawPoke(t); demoHand(t); }
     if (emote && t - emote.t0 < 1.4){ const k = t - emote.t0, ey = Math.round(y - 44 - (less() ? 6 : Math.min(1, k*4)*6)); bubbleAt(x, ey, emote.kind); }
@@ -3449,19 +3524,19 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (starFly){ const k = clamp((t - starFly.t0)/.5, 0, 1), e = k*k, sx = starFly.x0 + (starFly.x1 - starFly.x0)*e, sy = starFly.y0 - ROOM_DY + (starFly.y1 - starFly.y0 + ROOM_DY)*e - Math.sin(k*Math.PI)*20;
       starAt(sx, sy, 7); if (k >= 1){ const f = starFly; starFly = null; f.done(); } }
     g.restore(); bursts = bursts.filter(b => t - b.t0 < 1.2);
-    topBar(); if (!decoOn) heartBar();
+    drawSpots(t); topBar(); if (!decoOn) heartBar();
     if (!decoOn){ const wig = !less() && !UNDER && (t % 2.4) < .5 ? [0,1,0,-1][Math.floor(t*16)%4] : 0; sideBtn('gift', U.gift, 'gift', TXT.gift, 'go', {wig, dot:1}); sideBtn('paint', U.brush, 'brush', TXT.paint, 'info'); }
     if (bubble && !decoOn && !UNDER && !(held && held.moved)) drawBubble(t); else if (!UNDER) drawPin(t);
     if (decoOn){ drawDeco(t); wordBtn(U.done, 'go', 'check', TXT.done, {shine:1}); }
     else { const pa = playAt(), [bx, by] = U.tasks; playBtn(pa); if (HAS.build()) buildBtn();
       const c = coach(); if (c && t - idleT > .9 && t - modeT > 1) handAt(c === 'play' ? pa[0] + pa[2] - 18 : bx + 22, (c === 'play' ? pa[1] : by) + 30); }
     navBar(); cameOn = true; drawFlights();
+    if (!UNDER && atHome() && S.lvl > 1 && !S.seen.hangTip && !coach() && !told && !bubble && !starFly && M.idle() && t - modeT > 2.5 && t - idleT > 2.5){ S.seen.hangTip = 1; save(); tell(TXT.say.hangTip, 90, U.t + (wide ? 60 : 128), 3.6); }   
     { const k = t - roomIn; if (k > 0 && k < 2.2 && !UNDER){ g.save(); g.translate(less() ? 0 : Math.round(bandX(k, .15, 1.85, .2)*(VW + 6)/186), 0); abBand(112, 38, area().name, 'info', TXT.newRoom, -HX - 3, VW + 6); g.restore(); } }   
     if (UNDER || mode !== 'home' || starFly || held || settle || !M.idle() || t - M.since < .6) return;
     
     if (areaDone() && !S.opened[a.id] && t - roomBump > 2.2){ decoOn = false; bubble = null; chest = {t0:t, area:S.at, open:false}; mode = 'chest'; return; }
-    
-    if (!decoOn && !bubble && !hflights.length && BOND[S.bond] && hearts() >= BOND[S.bond][0]){ gift = {t0:t, n:S.bond}; mode = 'bond'; RC.sfx.chime(); } }
+ }
 
   
   let fx = [], winEv = null, todo = [], hflights = [], heartPop = -9, gift = null, wait = 14, trainV = 1;
@@ -3478,7 +3553,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (!q.inn && (!q.on || q.on === 'floor') && (q.z||0) < 1){ const [u, v] = pawsInto(q.u, q.v); q = Object.assign({}, q, {u, v}); } M.put(q); if (!M.on && !M.inn && M.z < .6 && !M.free(M.u, M.v)) M.floor(M.u, M.v); }
   
   function goRoom(i, quiet){ if (i < 0 || i > S.area || i === S.at) return; if (!quiet && !less()){ roomSnap = off(VW,VH); roomSnap.getContext('2d').drawImage(api.c, 0, 0); snapT = now(); } S.at = i; save(); enterRoom(); if (!quiet){ RC.sfx.whoosh(); buzz(8); } }
-  function enterRoom(){ fx = []; winEv = rolling = pin = bubble = held = settle = demo = hung = null; todo = []; decoOn = false; lookKey = roomKey = ''; idleT = now(); freeToys(); putMiso(); }
+  function enterRoom(){ fx = []; winEv = rolling = pin = bubble = held = settle = demo = hung = nail = null; todo = []; decoOn = false; lookKey = roomKey = ''; idleT = now(); freeToys(); putMiso(); }
   
   function livingRoom(t){ if (rolling){ const k = less() ? 1 : clamp((t - rolling.t0)/.55, 0, 1), e = 1 - (1-k)*(1-k); rolling.pos = [rolling.from[0] + (rolling.to[0] - rolling.from[0])*e, rolling.from[1] + (rolling.to[1] - rolling.from[1])*e]; if (k >= 1){ (S.place[area().id] || (S.place[area().id] = {}))[rolling.id] = rolling.to; save(); rolling = null; } }
     const dt = Math.min(.05, t - (livingRoom.t||t)); livingRoom.t = t; trainV += (1 - trainV)*Math.min(1, dt*.8); if (!less()) LIVE.trainA = (LIVE.trainA||0) + dt*(isOn('ptrain') ? 1.1 : 0)*trainV;
@@ -3488,9 +3563,9 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   
   function tapThing(id){ const t = now(); S.seen.tap = 1; idleT = t; touched[id] = t; amp[id] = 1; pin = optsOf(id) ? {id, t0:t} : null; if (id === 'miso') M.pet(); else { M.go(id); toneIn(523, 0, .05, .035, 'triangle'); toneIn(784, .04, .07, .03, 'triangle'); } buzz(8); }
   
-  function tapWall(x, y){ RC.sfx.tick(); buzz(5); pin = {id:'walls', t0:now(), at:{id:'walls', x:Math.round(clamp(x, U.l + 14, U.r - 14)), y:Math.round(Math.max(y - 4, ROOMB.top + ROOM_DY + 8)), ax:x, ay:y, tail:false}}; fx.push({kind:'ring', x, y:y - ROOM_DY, t0:now(), life:.35, vx:0, vy:0, s:0}); }
+  function tapWall(x, y){ RC.sfx.tick(); buzz(5); const two = HAS.hang(), X = Math.round(clamp(x, U.l + (two ? 22 : 14), U.r - (two ? 22 : 14))), Y = Math.round(Math.max(y - 4, ROOMB.top + ROOM_DY + 8)), q = (id, dx) => ({id, x:X + dx, y:Y, ax:x, ay:y, tail:false}); pin = {id:'walls', t0:now(), at:q('walls', two ? -9 : 0), at2: two ? q('hang', 9) : null, to:{x, z:TOPD(Math.round(x)) - (y - ROOM_DY)}}; fx.push({kind:'ring', x, y:y - ROOM_DY, t0:now(), life:.35, vx:0, vy:0, s:0}); }
   const inWindow = (x, y) => { const w = area().win && WINS[area().shape]; if (!w || x < w.x[0] - 3 || x > w.x[1] + 3) return false; const z = TOPD(Math.round(x)) + ROOM_DY - y; return z > 14 && z < w.z[1] + 3; };
-  function drawPin(t){ if (!pin || decoOn || held) return; const k = t - pin.t0; if (k > 5.5 || k < .15) return; if (!pin.at){ const e = placePins([pin.id])[0]; if (!e) return; pin.at = e; } const p = pin.at, po = less() ? 0 : Math.round((1 - easeOutBack(clamp((k - .15)/.2, 0, 1)))*7); pinD(Object.assign({}, p, {y:p.y + po}), false, 0); }
+  function drawPin(t){ if (!pin || decoOn || held) return; const k = t - pin.t0; if (k > 5.5 || k < .15) return; if (!pin.at){ const e = placePins([pin.id])[0]; if (!e) return; pin.at = e; } const p = pin.at, po = less() ? 0 : Math.round((1 - easeOutBack(clamp((k - .15)/.2, 0, 1)))*7); pinD(Object.assign({}, p, {y:p.y + po}), false, 0); if (pin.at2){ pinD(Object.assign({}, pin.at2, {y:pin.at2.y + po}), false, 0); if (ownArt().length > (S.seen.hangN || 0)) disc(pin.at2.x + 6, pin.at2.y + po - 6, 2, AB.alert[1]); } }
   
   
   const looks = id => swOf(area().id, id, deco()[id]), optsOf = id => id === 'miso' ? ACC : (looks(id) || null) && looks(id).map(i => DECO[id].sw[i]);
@@ -3499,7 +3574,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   function overMiso(x, y){ const [cx, cy] = catXY(), ry = y - ROOM_DY; return Math.abs(x - cx) < 12 && ry > cy - 30 && ry < cy + 3; }
   
   function pickTarget(x, y){ if (overMiso(x, y)) return 'miso'; const rx = Math.round(x), ry = Math.round(y) - ROOM_DY;
-    for (const r of [0, 3, 6]) for (const id of wallIds()){ if (r > 3 && !['lights','glights','mobile'].includes(id)) continue; const [ox, oy] = scrOf(offOf(id)), m = maskOf(id);   
+    for (const r of [0, 2, 4]) for (const id of wallIds()){ if (r > 2 && !['lights','glights','mobile'].includes(id)) continue; const [ox, oy] = scrOf(offOf(id)), m = maskOf(id);   
       for (let a=-r;a<=r;a+=r||1) for (let b=-r;b<=r;b+=r||1){ const lx = rx - ox + a, ly = ry - oy + b; if (lx >= 0 && ly >= 0 && lx < W && ly < H && m[ly*W + lx]) return id; } }
     return null; }
   const decoTargets = () => [...area().tasks.filter(k => built()[k.id] && DECO[k.id]).map(k => k.id), 'walls', 'floor', 'miso'];
@@ -3549,11 +3624,12 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   
   
   const MINI_BOW = ["XX.....XX", "XxX...xxx", "xxxxyxxxx", "xxxxyxxxx", "xxxxyxxxx", "xxx...xxx", "ss.....ss"];
+  const MINI_FRAME = ["....n....", "...s.s...", "..s...s..", "fffffffff", "fbbbbbybf", "fbbgbbbbf", "fgggggggf", "fffffffff"];
   const MINI_BRUSH = ["......WW", ".....WWw", "....WWw.", "...kk...", "..kk....", ".pp.....", "ppp.....", "pp......"];
-  function pinD(p, sel, blink){ const role = sel ? 'gold' : 'paper';
+  function pinD(p, sel, blink){ const role = sel ? 'gold' : p.id === 'down' ? 'alert' : 'paper';
     const dx = p.ax - p.x, dy = p.ay - p.y, d = Math.hypot(dx, dy);
     if (p.tail && d > 8){ const ux = dx/d, uy = dy/d, cx = p.x + .5, cy = p.y + .5; ob(p.x - 11, p.y - 11, 23, 23, () => poly([[cx + ux*4 - uy*3, cy + uy*4 + ux*3], [cx + ux*4 + uy*3, cy + uy*4 - ux*3], [cx + ux*Math.min(11, d - 1), cy + uy*Math.min(11, d - 1)]], sel ? AB.gold[1] : AB.pap1), 'pint'); }
-    const c = abRound(p.x, p.y, 6, role); if (p.id === 'miso') spr(MINI_BOW, {x:AB.sup[1], X:AB.sup[0], s:AB.sup[2], y:AB.gold[1]}, c.cx - 4, c.cy - 3); else spr(MINI_BRUSH, {W:AB.wd0, w:AB.wd1, k:'#b8b2c0', p:AB.alert[1]}, c.cx - 4, c.cy - 4); if (!sel && blink && !less()) ring(p.x, p.y + 1, 9, AB.pap0); }
+    const c = abRound(p.x, p.y, 6, role); if (p.id === 'down') iconAt('close', c.cx - 6, c.cy - 6, null, {noOl:1}); else if (p.id === 'hang') spr(MINI_FRAME, {n:'#a49aa8', s:AB.wd3, f:AB.wd2, b:'#8fcdf0', y:AB.gold[1], g:'#4fae55'}, c.cx - 4, c.cy - 4); else if (p.id === 'miso') spr(MINI_BOW, {x:AB.sup[1], X:AB.sup[0], s:AB.sup[2], y:AB.gold[1]}, c.cx - 4, c.cy - 3); else spr(MINI_BRUSH, {W:AB.wd0, w:AB.wd1, k:'#b8b2c0', p:AB.alert[1]}, c.cx - 4, c.cy - 4); if (!sel && blink && !less()) ring(p.x, p.y + 1, 9, AB.pap0); }
   function drawDeco(t){ if (held && held.moved) return;
     
     if (!less()) roomOrder('').forEach((id, i) => { const k = (t - decoT - i*.07)/.45; if (k < 0 || k >= 1) return; const f = MOVE[id].fp, [du, dv] = placeOf(id), [x, y] = SD((f[0]+f[2])/2 + du, (f[1]+f[3])/2 + dv, MOVE[id].flat ? 1 : 8), cy = y + ROOM_DY, r = [1,2,3,2,1][Math.floor(k*5)];
@@ -3630,7 +3706,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
   
   function bondBody(){ const [, kind, id] = BOND[gift.n], t = now(), k = t - gift.t0, lm = less(), on = k > .7 || lm; rise(0, () => abPanel(20, 78, 140, 160, kind === 'acc' ? TXT.newOutfit : TXT.newFur, 'gold', {noX:1}));
     rise(.05, () => { if (on && !lm) glow(90, 146, 46, AB.gold[0], 8); if (on) for (let i=0;i<14;i++){ const an = i/14*Math.PI*2 + (lm ? 0 : k*1.2), r2 = 42 + (lm ? 0 : Math.floor(k*12 + i) % 5); P(Math.round(90 + Math.cos(an)*r2), Math.round(142 + Math.sin(an)*r2*.7), i%2 ? AB.gold[1] : '#e9525e'); }
-      ell(90, 176, 26, 6, AB.pap2); const jump = on && !lm && k < 1.15 ? Math.round(Math.sin(clamp((k - .7)/.45, 0, 1)*Math.PI)*12) : 0;
+      abLine(TXT.say.forHearts(BOND[gift.n][0]), 91, 97, {fill:AB.ink3}); ell(90, 176, 26, 6, AB.pap2); const jump = on && !lm && k < 1.15 ? Math.round(Math.sin(clamp((k - .7)/.45, 0, 1)*Math.PI)*12) : 0;
       if (!on){ const w = Math.floor(k*18) % 2 ? 1 : -1; iconAt('gift', 84 + w, 118); }
       drawCatAt(90, 176 - jump, on && k < 1.15 && !lm ? 'stand' : 'sit', t, {eyes: on ? 'happy' : 'wide', blush:on, acc: on && kind === 'acc' ? id : S.acc, pal: on && kind === 'coat' ? COATS[id] : coat(), view: on ? null : 'f', tag:'bond'}); if (on && k < .76 && !lm) disc(90, 150, 22, '#ffffff'); });
     if (on && !gift.snd){ gift.snd = 1; bigWin(); RC.sfx.meow(1.3); buzz(25); }
@@ -3703,8 +3779,21 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
       for (let k=0;k<albN;k++){ const x = 90 + Math.round((k - (albN - 1)/2)*8), y = pl[1]; if (k === albP) disc(x, y, 3, AB.ink3); else disc(x, y, 1, k <= cur ? AB.ink4 : AB.pap3); } }); }   
 
   
-  let shot = 0; const PICTURE = {panel:[20, 72, 140, 156]};
-  function pictureBody(){ const L = LEVELS[shot]; rise(0, () => abPanel(...PICTURE.panel, picName(L.pic), 'gold', {xState: xState(...closeAt(PICTURE.panel))})); rise(.04, () => { picFramed(L.pic, 90, 146, 108, TINT[L.hard || 0]); inkT(TXT.level + ' ' + (shot + 1), 91, 211, AB.ink4, 'c'); }); }
+  const ownArt = () => WALLNAMES.filter(n => WALLART[n].lvl <= S.lvl).map(n => 'w:' + n), hangPanel = () => wide ? [-64, 62, 308, 150] : [8, 36, 164, 254];
+  const hangList = () => { const next = WALLNAMES.find(n => WALLART[n].lvl > S.lvl), pics = LEVELS.slice(0, S.lvl).map(L => 'p:' + L.pic).reverse(); return [...ownArt(), ...(next ? ['?:' + next] : []), ...new Set(pics)]; };
+  function openHang(){ hangP = 0; mode = 'hang'; S.seen.hangN = ownArt().length; save(); RC.sfx.tick(); }
+  function hangBody(){ const A = hangPanel(), L = hangList(), n = Math.ceil(L.length/ALB), up = hangs().map(q => q.k), t = now(); rise(0, () => abPanel(...A, TXT.hang, 'info', {xState: xState(...closeAt(A))}));
+    L.slice(hangP*ALB, hangP*ALB + ALB).forEach((k, j) => rise(.03 + j*.012, () => { const c = albCell(j), wk = t - (tileWob[k]||-9), x = c[0] + (wk < .28 && !less() ? Math.round(Math.sin(wk*45)*2*(1 - wk/.28)) : 0), y = c[1], pr = pressedIn(...c) ? 1 : 0; BTN.push(c);
+      if (k[0] === 'p') picMini(k.slice(2), x + 21, y + 21 + pr, true); else { abCard(x, y + pr, 43, 43 - pr, k[0] === '?' ? AB.pap2 : AB.pap0, {lip:2}); const f = frontOf('w:' + k.slice(2), true), X = x + ((43 - f.w) >> 1), Y = y + ((41 - f.h) >> 1) + pr; if (k[0] === '?'){ g.globalAlpha = .3; g.drawImage(f.cv, X, Y); g.globalAlpha = 1; iconAt('lock', x + 16, y + 14 + pr); } else g.drawImage(f.cv, X, Y); }
+      if (up.includes(k)){ const r = abRound(x + 37, y + 5, 7, 'go'); iconAt('check', r.cx - 6, r.cy - 6, null, {noOl:1}); } }));
+    if (n > 1) rise(.1, () => { const [pl, pn] = albGo(); [[pl, 'left', hangP > 0], [pn, 'right', hangP < n - 1]].forEach(([q, ic, on]) => { const c = uiRound(...q, 10, 'paper', {off:!on}); g.globalAlpha = on ? 1 : .35; iconAt(ic, c.cx - 6, c.cy - 6, null, {noOl:1}); g.globalAlpha = 1; }); for (let k=0;k<n;k++){ const x = 90 + Math.round((k - (n - 1)/2)*8); if (k === hangP) disc(x, pl[1], 3, AB.ink3); else disc(x, pl[1], 1, AB.ink4); } }); }
+  function drawHangPanel(){ drawHome(true); dimIn(); inPane('hang', hangBody); }
+  
+  function hangNow(k, x, y){ if (!hangUp(k)){ tileWob[k] = now(); refuse(TXT.say.hangFull, x, y); return false; } if ((S.seen.hung || 0) < 3){ S.seen.hung = (S.seen.hung || 0) + 1; save(); setTimeout(() => { if (atHome()) tell(TXT.say.hangDrag, 90, U.t + 128, 2.6); }, 350); } return true; }
+
+  
+  let shot = 0; const PICTURE = {panel:[20, 68, 140, 172], hang:[46, 205, 88, 27]};
+  function pictureBody(){ const L = LEVELS[shot]; rise(0, () => abPanel(...PICTURE.panel, picName(L.pic), 'gold', {xState: xState(...closeAt(PICTURE.panel))})); rise(.04, () => { picFramed(L.pic, 90, 138, 104, TINT[L.hard || 0]); inkT(TXT.level + ' ' + (shot + 1), 91, 195, AB.ink4, 'c'); wordBtn(PICTURE.hang, 'go', null, TXT.hang); }); }
   function drawPicture(){ drawUnder(); dimIn(); inPane('picture', pictureBody); }
 
   
@@ -3716,18 +3805,18 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     BGM.duck(LEVELISH(mode) ? .55 : 1);
     if (mode !== lastMode){ if (LEVELISH(mode) !== LEVELISH(lastMode) && !less()) trans = t; if (PANEL_MODES[mode]) fwip(1); modeT = t; lastMode = mode; idleT = t; hov = null; told = null; }
     if (mode==='level'){ if (t >= Lv.hold) steps(dt); drawLevel(); } else if (mode==='clear'){ if (t >= Lv.hold) steps(dt); drawClear(); } else if (mode==='fail') drawFail(); else if (mode==='intro') drawIntro(); else if (mode==='paused') drawPause();
-    else if (mode==='pre') drawPre(); else if (mode==='tasks') drawTasks(); else if (mode==='bond') drawBond(); else if (mode==='chest') drawChest(); else if (mode==='settings') drawSettings(); else if (mode==='help') drawHelp(); else if (mode==='picture') drawPicture();
+    else if (mode==='pre') drawPre(); else if (mode==='tasks') drawTasks(); else if (mode==='bond') drawBond(); else if (mode==='chest') drawChest(); else if (mode==='settings') drawSettings(); else if (mode==='help') drawHelp(); else if (mode==='picture') drawPicture(); else if (mode==='hang') drawHangPanel();
     else if (tab !== 'home') drawPage(); else drawHome();
     if (roomSnap){ const k = (t - snapT)/.2; if (k >= 1 || mode !== 'home') roomSnap = null; else { g.save(); g.globalAlpha = 1 - k; g.drawImage(roomSnap, 0, 0); g.restore(); } }
     if (leaving){ const k = (t - leaving.t0)/.18; if (k >= 1 || LEVELISH(mode) !== LEVELISH(lastMode)) leaving = null; else { g.save(); g.globalAlpha = 1 - k; g.drawImage(leaving.cv, 0, Math.round(k*8)); g.restore(); } }
     drawTell(t); const tk = (t - trans)/.4; if (tk >= 0 && tk < 1) iris(tk*tk); });
   
-  const panelNow = () => mode === 'pre' ? preAt().panel : mode === 'tasks' ? tasksAt(goal().tasks.length) : mode === 'settings' ? setPanel() : mode === 'help' ? HELP.panel : mode === 'picture' ? PICTURE.panel : null;
+  const panelNow = () => mode === 'pre' ? preAt().panel : mode === 'tasks' ? tasksAt(goal().tasks.length) : mode === 'settings' ? setPanel() : mode === 'help' ? HELP.panel : mode === 'picture' ? PICTURE.panel : mode === 'hang' ? hangPanel() : null;
   const originNow = () => LEVELISH(mode) && !PANE_Y[mode] ? [LVX, LVY] : PANE_Y[mode] ? paneAt(mode) : [HX, HY];
   const at = e => { const rc = api.c.getBoundingClientRect(), [ox, oy] = originNow(); return [(e.clientX-rc.left)/rc.width*VW - ox, (e.clientY-rc.top)/rc.height*VH - oy]; };
   const inR = (x,y,x0,y0,w,h) => x >= x0 && x < x0+w && y >= y0 && y < y0+h;
   const inPad = (x, y, [x0, y0, w, h], p) => inR(x, y, x0 - p, y0 - p, w + p*2, h + p*2);
-  const inScene = (x, y) => y > U.t + 30 && y < (wide ? U.nav - 2 : U.play[1] - 2);   
+  const inScene = (x, y) => y > U.t + (wide ? 3 : 30) && y < (wide ? U.nav - 2 : U.play[1] - 2);   
   const laneAt = (x, y) => { if (y < (wide ? 243 : 238)) return -1; let best = -1, bd = 1e9; Lv.lx.forEach((lx,k) => { const d = Math.abs(x - lx - LV.laneMid); if (d < bd){ bd = d; best = k; } }); return bd < (Lv.lx.length > 3 ? (wide ? 36 : 21) : LV.reach) ? best : -1; };
   const slotAt = (x, y) => { let best = -1, bd = 1e9; Lv.slots.forEach((s,k) => { if (Math.abs(y - s.y) >= (wide ? 19 : 14)) return; const d = Math.abs(x - s.x); if (d < bd){ bd = d; best = k; } }); return bd < Math.max(10, slotSp(Lv.cap)/2 + 1) ? best : -1; };
   el.addEventListener('pointerdown', e => { RC.audio.ensure(); heard = true; setSound(); const [x,y] = at(e); press = {x, y};
@@ -3737,14 +3826,14 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (atHome() && !press.btn && !starFly && !held && !(settle && settle.drop) && inScene(x, y)){ settle = null;
       const bg = bubbleGeo(), onPin = decoOn && !bg && pinLayout().some(p => Math.hypot(x - p.x, y - p.y) < 11);
       
-      if (!onPin && !onBrush(x, y) && !(bg && inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8))){ const cat = overMiso(x, y), seat = M.idle() ? M.on || M.inn : null, hit = cat ? null : pickAt(x, y), id = cat ? (movables().includes(seat) ? seat : null) : hit, soft = cat || !decoOn;
+      if (!onPin && !onBrush(x, y) && !onHang(x, y) && !(bg && inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8))){ const cat = overMiso(x, y), seat = M.idle() ? M.on || M.inn : null, hit = cat ? null : pickAt(x, y), id = cat ? (movables().includes(seat) ? seat : null) : hit, soft = cat || !decoOn;
         if (hit && !decoOn){ touched[hit] = now(); amp[hit] = 1; }
         if (id && !MOVE[id].fixed){ const [du, dv] = placeOf(id); held = {id, soft, pid:e.pointerId, x0:x, y0:y, du0:du, dv0:dv, du, dv, to:[du, dv], moved:false, t0:now(), tickT:0}; try { el.setPointerCapture(e.pointerId); } catch(err){} if (!soft){ toneIn(440, 0, .05, .035, 'triangle'); toneIn(659, .04, .05, .025, 'triangle'); buzz(8); } }
-        else if (!cat && !hit){ const w = pickTarget(x, y); if (w && WALLM[w]){ const q = placeOf(w); touched[w] = now(); amp[w] = 1; hung = {id:w, pid:e.pointerId, x0:x, y0:y, from:q, off:q, to:q, moved:false}; try { el.setPointerCapture(e.pointerId); } catch(err){} } } } }
+        else if (!cat && !hit){ const hi = pickHang(x, y), w = hi >= 0 ? null : pickTarget(x, y); if (hi >= 0){ const a = hangAt(hangs()[hi]); nail = {i:hi, pid:e.pointerId, x0:x, y0:y, from:a, cur:a, to:a, moved:false}; try { el.setPointerCapture(e.pointerId); } catch(err){} } else if (w && WALLM[w]){ const q = placeOf(w); touched[w] = now(); amp[w] = 1; hung = {id:w, pid:e.pointerId, x0:x, y0:y, from:q, off:q, to:q, moved:false}; try { el.setPointerCapture(e.pointerId); } catch(err){} } } } }
     if (mode !== 'level') return;
     const k = laneAt(x, y), i = slotAt(x, y); if (k >= 0) tapLane(k); else if (i >= 0) tapSlot(i); });
   
-  el.addEventListener('touchstart', e => { if ((held || hung) && e.cancelable) e.preventDefault(); }, {passive:false});
+  el.addEventListener('touchstart', e => { if ((held || hung || nail) && e.cancelable) e.preventDefault(); }, {passive:false});
   
   function hover(x, y){ const on = atHome() && !starFly && inScene(x, y) && !BTN.some(([a,b,w,h]) => inR(x, y, a, b, w, h)), bg = on ? bubbleGeo() : null, overPin = on && (bg ? inR(x, y, bg.x, bg.y - 4, bg.w, bg.h + 8) : decoOn && pinLayout().some(p => Math.hypot(x - p.x, y - p.y) < 11));
     const h = !on || overPin || onBrush(x, y) ? null : overMiso(x, y) ? 'miso' : pickAt(x, y); if (h !== hov){ hov = h; if (h) idleT = now(); } setCursor(h && h !== 'miso' && decoOn && !MOVE[h].fixed ? 'grab' : h || (on && (onBrush(x, y) || inWindow(x, y))) ? 'pointer' : wide && !overPin && !hot(x, y) ? 'default' : ''); }
@@ -3753,10 +3842,13 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (mode === 'level') return inR(x, y, ...LV.pauseR) || !!(Lv.lanes[laneAt(x, y)] || []).length || !!Lv.basket[slotAt(x, y)];
     const p = panelNow(); if (p){ const [cx, cy] = closeAt(p); return Math.hypot(x - cx, y - cy) < 15; }
     return mode === 'chest' ? !chest.open : atHome() && inScene(x, y) && !!pickTarget(x, y); }
+  const onHang = (x, y) => !!pin && !!pin.at2 && !decoOn && now() - pin.t0 < 5.5 && Math.hypot(x - pin.at2.x, y - pin.at2.y) < 11;
   const onBrush = (x, y) => !!pin && !!pin.at && !decoOn && now() - pin.t0 < 5.5 && Math.hypot(x - pin.at.x, y - pin.at.y) < 12;   
   const setCursor = c => { if (api.c.style.cursor !== c) api.c.style.cursor = c; };
   el.addEventListener('pointerleave', () => { hov = mouse = null; });
   el.addEventListener('pointermove', e => { const [x,y] = at(e); if (e.pointerType === 'mouse') mouse = [x, y];
+    if (nail){ if (e.pointerId !== nail.pid) return; const dx = x - nail.x0, dy = y - nail.y0, k = hangs()[nail.i].k; if (!nail.moved){ if (Math.hypot(dx, dy) < 4) return; nail.moved = true; bubble = pin = null; setCursor('grabbing'); }
+      const X = hangIn(k, nail.from.x + dx, nail.from.z).x, q = hangIn(k, X, nail.from.z + TOPD(X) - TOPD(nail.from.x) - dy); if (q.x !== nail.cur.x || q.z !== nail.cur.z){ nail.cur = q; nail.to = hangSpot(k, q.x, q.z, nail.i, 900); } return; }
     if (hung){ if (e.pointerId !== hung.pid) return; const dx = x - hung.x0, dy = y - hung.y0; if (!hung.moved){ if (Math.hypot(dx, dy) < 4) return; hung.moved = true; bubble = pin = null; setCursor('grabbing'); }
       const L = WALLM[hung.id] === 'L', k = Math.round(L ? -dx/2 : dx/2), z = Math.round(k - dy), q = wallInto(hung.id, L ? [0, hung.from[1] + k, hung.from[2] + z] : [hung.from[0] + k, 0, hung.from[2] + z]); if (q.join() !== hung.off.join()){ hung.off = q; hung.to = wallLanding(hung.id, q); } return; }
     if (!held){ if (e.pointerType === 'mouse') hover(x, y); return; } if (e.pointerId !== held.pid) return; const dx = x - held.x0, dy = y - held.y0;
@@ -3773,13 +3865,17 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
       const f = MOVE[h.id].fp, [cx, cy] = SD((f[0]+f[2])/2 + to[0], (f[1]+f[3])/2 + to[1], 0); bursts.push({x:cx, y:cy, t0:t, c:AB.pap3});
       if ((M.on || M.inn) === h.id) react('heart'); }
     else if (!h.to){ toneIn(147, 0, .12, .06, 'sine'); buzz(20); } }
-  el.addEventListener('pointerup', e => { if ((held && e.pointerId !== held.pid) || (hung && e.pointerId !== hung.pid)) return; RC.audio.ensure();   
-    const [x,y] = at(e), t = now(), pr = press; press = null; if (hung){ if (hung.moved){ dropHung(); return; } hung = null; } if (held){ if (held.soft && !held.moved) held = null; else { dropHeld(); return; } } if (!pr) return; idleT = t;
+  el.addEventListener('pointerup', e => { if ((held && e.pointerId !== held.pid) || (hung && e.pointerId !== hung.pid) || (nail && e.pointerId !== nail.pid)) return; RC.audio.ensure();   
+    const [x,y] = at(e), t = now(), pr = press; press = null; if (nail){ if (nail.moved){ dropNail(); return; } nail = null; } if (hung){ if (hung.moved){ dropHung(); return; } hung = null; } if (held){ if (held.soft && !held.moved) held = null; else { dropHeld(); return; } } if (!pr) return; idleT = t;
     if (pr.btn && BTN.some(([bx0,by0,bw,bh]) => inR(x,y,bx0,by0,bw,bh))) toneIn(392, 0, .07, .05, 'triangle');
     if (mode === 'level'){ if (inR(x,y,...LV.pauseR)) mode = 'paused'; return; }
     if (mode === 'paused'){ if (inR(x, y, ...PAUSE.home)){ mode = tab = 'home'; Lv = null; } else if (inR(x, y, ...PAUSE.retry)){ closePanel(pauseBody); useBoost = Lv.boosted; if (useBoost) S.boosts++; startLevel(); if (mode === 'intro') mode = 'level'; } else if (inR(x, y, ...PAUSE.help)) openHelp(); else if (inR(x, y, ...PAUSE.play) || !inPad(x, y, PAUSE.panel, 8)){ closePanel(pauseBody); mode = 'level'; } return; }
     if (mode === 'help'){ const l = helpList(), [cx, cy] = closeAt(HELP.panel), near = q => Math.hypot(x - q[0], y - q[1]) < 17; if (near(HELP.prev) || near(HELP.next)){ const q = clamp(helpP + (near(HELP.next) ? 1 : -1), 0, l.length - 1); if (q !== helpP){ helpP = q; RC.sfx.tick(); buzz(6); } return; }
       if (Math.hypot(x-cx, y-cy) < 15 || !inPad(x, y, HELP.panel, 8)){ closePanel(helpBody); mode = Lv ? 'paused' : 'settings'; } return; }
+    if (mode === 'hang'){ const A = hangPanel(), [cx, cy] = closeAt(A), L = hangList(), n = Math.ceil(L.length/ALB); if (Math.hypot(x-cx, y-cy) < 15 || !inPad(x, y, A, 6)){ closePanel(hangBody); mode = 'home'; hangTo = null; return; }
+      if (n > 1) albGo().forEach((q, j) => { const m = clamp(hangP + (j ? 1 : -1), 0, n - 1); if (Math.hypot(x - q[0], y - q[1]) < 16 && m !== hangP){ hangP = m; told = null; RC.sfx.tick(); buzz(6); } });
+      for (let j=0;j<ALB;j++){ const k = L[hangP*ALB + j]; if (!k || !inPad(x, y, albCell(j), 2)) continue; if (k[0] === '?'){ tileWob[k] = now(); refuse(TXT.say.levelFirst(WALLART[k.slice(2)].lvl), x, y); return; } const i = hangs().findIndex(q => q.k === k); if (i >= 0){ takeDown(i); return; } if (hangNow(k, x, y)){ closePanel(hangBody); mode = 'home'; } return; } return; }
+    if (mode === 'picture' && inPad(x, y, PICTURE.hang, 2)){ const k = 'p:' + LEVELS[shot].pic; if (hangs().some(q => q.k === k) || hangNow(k, x, y)){ closePanel(pictureBody); mode = 'home'; openTab('home'); } return; }
     if (mode === 'picture'){ const [cx, cy] = closeAt(PICTURE.panel); if (Math.hypot(x-cx, y-cy) < 15 || !inPad(x, y, PICTURE.panel, 8)){ closePanel(pictureBody); mode = 'home'; } return; }
     if (mode === 'intro'){ if (inR(x, y, ...INTRO.ok) || !inPad(x, y, INTRO.panel, 8)){ closePanel(introBody); S.seen[Lv.L.intro] = 1; save(); mode = 'level'; Lv.born = now(); Lv.lastTap = now(); } return; }
     if (mode === 'clear'){ if (t - clear.t0 < clear.D + .25){ clear.t0 = t - clear.D - .25; modeT = clear.t0; Lv.end = t - 9; credit(); return; } if (inPad(x, y, clearBtn(), 6)){ credit(); mode = tab = 'home'; Lv = null; const na = affordable(); if (na && S.at !== S.area) goRoom(S.area, true); flyStar(90, 150, .3); if (na) setTimeout(() => { if (atHome() && !starFly && S.at === S.area) mode = 'tasks'; }, 1300); } return; }
@@ -3804,16 +3900,21 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     const nt = y >= U.nav ? navCells().findIndex(c => inR(x, y, ...c)) : -1; if (y >= U.nav){ if (nt >= 0) openTab(TABS[nt]); return; }
     if (tab !== 'home'){ pageTap(x, y); return; }
     const on = p => Math.hypot(x - p[0], y - p[1]) < 15, side = p => inR(x, y, p[0] - 17, p[1] - 16, 34, 34); if (decoOn){ if (on(U.gear)){ decoOn = false; mode = 'settings'; return; } if (inR(x,y,...U.done)){ decoOn = false; bubble = null; RC.sfx.tick(); return; } decoTap(x, y); return; }
-    if (on(U.gear)){ mode = 'settings'; return; } if ((Math.hypot(x - U.avatar[0], y - U.avatar[1]) < 17 && HAS.miso()) || (HAS.bar() && inPad(x, y, U.bar, 2))){ if (HAS.miso()) openTab('miso'); else tell(TXT.say.hearts, x, y); return; }
+    if (on(U.gear)){ mode = 'settings'; return; } if ((Math.hypot(x - U.avatar[0], y - U.avatar[1]) < 17 && HAS.miso()) ){ openTab('miso'); return; }
+    if (HAS.bar() && inPad(x, y, U.bar, 3)){ if (giftDue()){ gift = {t0:t, n:S.bond}; mode = 'bond'; RC.sfx.chime(); return; } if (x > U.bar[0] + U.bar[2] - 20 && HAS.miso()){ openTab('miso'); return; } heartsHi = t; RC.sfx.tick(); tell(heartThings().length ? TXT.say.hearts : TXT.say.heartsNone, U.bar[0] + U.bar[2]/2, U.bar[1] + U.bar[3] + 43, 3); return; }
     if (S.boosts > 0 && inR(x, y, ...U.spare, 40, 18)){ tell(TXT.chest, x, y + 20); return; }
     if (inPad(x, y, playAt(), 2)){ openLevel(); return; }
     if (HAS.build() && inPad(x, y, U.tasks, 2)){ if (S.at !== S.area) goRoom(S.area); mode = 'tasks'; return; }
     if (HAS.gift() && side(U.gift)){ S.gift = today(); S.stars += 1; save(); RC.sfx.chime(); buzz(10); react('star'); bursts.push({x:U.gift[0], y:U.gift[1] - ROOM_DY, t0:now()}); flyStar(...U.gift, .1); return; }
     if (HAS.paint() && side(U.brush)){ decoOn = true; if ((S.seen.painted || 0) < 3){ S.seen.painted = (S.seen.painted || 0) + 1; save(); tell(TXT.say.paint, 90, U.t + 80, 3.2); } bubble = null; held = null; decoT = now(); RC.sfx.pop(); return; }
+    if (onHang(x, y) && Math.hypot(x - pin.at2.x, y - pin.at2.y) < Math.hypot(x - pin.at.x, y - pin.at.y)){ hangTo = pin.to; pin = null; openHang(); return; }
+    if (onBrush(x, y) && pin.id === 'down'){ takeDown(pin.i); return; }
     if (onBrush(x, y)){ const id = pin.id; pin = null; RC.sfx.tick(); if (id === 'miso') openTab('miso'); else bubble = {id, t0:t}; return; }
     if (!inScene(x, y)) return;
+    { const q = heartSpots().find(q => Math.hypot(x - q.x, y - q.y) < 10); if (q){ tapThing(q.id); return; } }
     
-    const thing = overMiso(x, y) ? 'miso' : pickAt(x, y), id = thing || pickTarget(x, y);
+    const thing = overMiso(x, y) ? 'miso' : pickAt(x, y), hi = thing ? -1 : pickHang(x, y); if (hi >= 0){ tapHang(hi); return; }
+    const id = thing || pickTarget(x, y);
     if (id && (ACTS[id] || optsOf(id))){ tapThing(id); return; } if (inWindow(x, y)){ tapThing('window'); return; } if (open) return;
     const sum = y - ROOM_DY - 100, dif = (x - 90)/2, u = (sum + dif)/2, v = (sum - dif)/2; if (u < -1 || v < -1){ tapWall(x, y); return; } { S.seen.tap = 1; pin = null; const [fu, fv] = pawsInto(u, v), [px, py] = SD(fu, fv, 0); fx.push({kind:'ring', x:px, y:py, t0:t, life:.35, vx:0, vy:0, s:0}); tap(0, 700, .04, .06); buzz(5); M.floor(fu, fv); } });
   
@@ -3825,7 +3926,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     if (tab === 'house'){ AREAS.forEach((a, i) => { if (!inR(x, y, ...HTILE(i), 70, 48)) return; if (i > S.area){ tileWob[a.id] = tileWob[AREAS[S.area].id] = now(); refuse(TXT.say.roomBefore(AREAS[S.area].name), x, y0); return; } openTab('home'); goRoom(i); }); return; }
     const A = dressAt(), pickOne = (kind, id, [px, py]) => { if (Math.abs(x - px) > 12 || Math.abs(y - py) > 13) return false; if (lockOf(kind, id)){ tileWob[kind + id] = now(); refuse(TXT.say.needHearts(lockOf(kind, id) - hearts()), x, y0); return true; } if (kind === 'acc') S.acc = id; else S.coat = id; hopT = now(); happyUntil = now() + 1.2; RC.sfx.pop(); RC.sfx.meow(1.2); buzz(10); save(); return true; };
     ACC.some((id, i) => pickOne('acc', id, A.acc(i))) || COAT_IDS.some((id, i) => pickOne('coat', id, A.coat(i))); }
-  el.addEventListener('pointercancel', e => { if (held && e.pointerId !== held.pid) return; press = hung = null; if (held){ held.cancel = true; if (held.soft && !held.moved) held = null; else { held.moved = true; dropHeld(); } } });
+  el.addEventListener('pointercancel', e => { if (held && e.pointerId !== held.pid) return; press = hung = nail = null; if (held){ held.cancel = true; if (held.soft && !held.moved) held = null; else { held.moved = true; dropHeld(); } } });
   el.addEventListener('contextmenu', e => e.preventDefault());
   let inLevel = false;   
   function tick(ts){ clock = Math.max(clock, (ts > 0 ? ts : performance.now())/1000); const lv = LEVELISH(mode); if (lv !== inLevel){ inLevel = lv; if (G.refit) G.refit(); } api.redraw(); if (G.after) G.after(api.c); }
@@ -3839,7 +3940,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     Lv.board = stitchLayer(); drawBoard(); const K = Lv.knit; if (K){ K.cells.forEach(c => { c.x = px(c.x); c.y = py(c.y); }); withG(Lv.board.getContext('2d'), () => K.cells.slice(0, K.i).forEach(c => stitchD(c.x, c.y, {c:c.c, hp:1}, n.s - 1))); } }
   
   function resize(w, vw, vh, safe){ if (!vw){ vw = W; vh = H; } const s = safe || {l:0, t:0, r:0, b:0}; if (w === wide && vw === VW && vh === VH && ['l','t','r','b'].every(k => s[k] === SAFE[k])) return;
-    const was = Lv && {lay:Lv.lay, pts:railPts()}; setStage(w, vw, vh, s); api.size(vw, vh); GROUND = {}; roadBG = roomSnap = leaving = held = hung = null; baseKey = roomKey = ''; press = null;
+    const was = Lv && {lay:Lv.lay, pts:railPts()}; setStage(w, vw, vh, s); api.size(vw, vh); GROUND = {}; roadBG = roomSnap = leaving = held = hung = nail = null; baseKey = roomKey = ''; press = null;
     if (Lv){ relay(was); Lv.lx = laneX2(Lv.L.lanes); Lv.slots = slotsOf(Lv.cap); Lv.bk = null; Lv.moves = []; Lv.basket.forEach(b => { b.dx = b.dy = null; }); drawChrome(); }
     api.redraw(); }
   const G = { resize, refit: null, playing: () => LEVELISH(mode),
@@ -3849,7 +3950,7 @@ drawItem(id, X, Y); drawLive(id, X, Y, t); if (over) settle = null; }
     pace(v){ if (v){ S.prefs.pace = v; save(); } return S.prefs.pace || 1; },
     win(){ if (mode !== 'level' || !Lv) return; Lv.G.forEach((row,y) => row.forEach((c,x) => { Lv.G[y][x] = Lv.vis[y][x] = null; })); Lv.done = Lv.total; Lv.fl = []; Lv.track = []; Lv.moves = []; Lv.wait = null; drawBoard(); },
     reset(){ S = fresh(); save(); mode = tab = 'home'; Lv = null; roomKey = ''; shown = null; decoOn = false; bubble = null; demo = null; demoN = 0; poke = null; idleT = now(); enterRoom(); },
-    get state(){ return {S, mode, tab, Lv, M, pin, fx, area: area(), decoOn, bubble, held, settle, demo, poke, hov, music: {on: BGM.on, tune: BGM.tune}}; }, pickAt: (x, y) => pickAt(x, y), fits: (id, du, dv) => fits(id, du, dv), free: id => WALLM[id] ? wallFits(id, placeOf(id)) : !MOVE[id] || fits(id, ...placeOf(id), true), pins: () => pinLayout(), bubbleAt: () => bubbleGeo(), arrowsAt: () => { const m = bubMover(); return m ? arrowSpots(m, offOf(m)).map(([x, y]) => [x, y + ROOM_DY]) : []; }, boxOf: id => targetBox(id), open(id){ bubble = id ? {id, t0:now()} : null; }, bgm: BGM, anchor: id => anchorXY(id), setMode(v){ mode = v; }, startLevel, tapLane, tapSlot, goRoom, tapThing, enterRoom, areas: AREAS, acts: ACTS, things: () => [...movables(), ...wallIds()], at: {U: () => U, home: () => [HX, HY], room: () => HY + ROOM_DY, pane: k => paneAt(k), panel: () => panelNow(), cell: j => albCell(j), nav: () => navCells(), dy: () => pageDy(tab), place: id => placeOf(id), wall: (id, q) => wallLanding(id, wallInto(id, q)), bounds: () => ROOMB}, openTab, canGo: k => canGo(k), build: id => build(goal().tasks.find(k => k.id === id)), pinSpot: () => pin && pin.at, levelOf, dealOf, fastReach, makeGrid, pullAll, layoutOf, best: () => bestMove(),
+    get state(){ return {S, mode, tab, Lv, M, pin, fx, area: area(), decoOn, bubble, held, settle, demo, poke, hov, music: {on: BGM.on, tune: BGM.tune}}; }, pickAt: (x, y) => pickAt(x, y), fits: (id, du, dv) => fits(id, du, dv), hangs: () => hangs(), hangUp: k => hangUp(k), hangBox: i => hangBox(hangs()[i]), hangFree: i => { const q = hangs()[i], a = hangAt(q); return hangFits(q.k, a.x, a.z, i); }, spots: () => heartSpots(), due: () => giftDue(), hangList: () => hangList(), hangSpot: (k, x, z) => hangSpot(k, x, z, 0, 0, true), free: id => WALLM[id] ? wallFits(id, placeOf(id)) : !MOVE[id] || fits(id, ...placeOf(id), true), pins: () => pinLayout(), bubbleAt: () => bubbleGeo(), arrowsAt: () => { const m = bubMover(); return m ? arrowSpots(m, offOf(m)).map(([x, y]) => [x, y + ROOM_DY]) : []; }, boxOf: id => targetBox(id), open(id){ bubble = id ? {id, t0:now()} : null; }, bgm: BGM, anchor: id => anchorXY(id), setMode(v){ mode = v; }, startLevel, tapLane, tapSlot, goRoom, tapThing, enterRoom, areas: AREAS, acts: ACTS, things: () => [...movables(), ...wallIds()], at: {U: () => U, home: () => [HX, HY], room: () => HY + ROOM_DY, pane: k => paneAt(k), panel: () => panelNow(), cell: j => albCell(j), nav: () => navCells(), dy: () => pageDy(tab), place: id => placeOf(id), wall: (id, q) => wallLanding(id, wallInto(id, q)), bounds: () => ROOMB}, openTab, canGo: k => canGo(k), build: id => build(goal().tasks.find(k => k.id === id)), pinSpot: () => pin && pin.at, levelOf, dealOf, fastReach, makeGrid, pullAll, layoutOf, best: () => bestMove(),
   };
   if (document.getElementById('dev')) window.debugYarn = G; return G;
 }
